@@ -3,7 +3,7 @@ name: Restore project files from ZIP
 on:
   push:
     paths:
-      - "sidethoughts-updated.zip"
+      - "sidethoughts-updated*.zip"
       - ".github/workflows/restore-project.yml"
 
 permissions:
@@ -23,17 +23,27 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f sidethoughts-updated.zip
-          unzip -t sidethoughts-updated.zip
+          # Prefer the newest uploaded duplicate-suffixed ZIP if present.
+          if [ -f "sidethoughts-updated(1).zip" ]; then
+            archive="sidethoughts-updated(1).zip"
+          elif [ -f "sidethoughts-updated.zip" ]; then
+            archive="sidethoughts-updated.zip"
+          else
+            archive="$(find . -maxdepth 1 -type f -name 'sidethoughts-updated*.zip' -print -quit)"
+          fi
+          test -n "$archive"
+          test -f "$archive"
+          echo "Restoring project from $archive"
+          unzip -t "$archive"
           mkdir -p /tmp/sidethoughts-restore
-          unzip -o sidethoughts-updated.zip -d /tmp/sidethoughts-restore -x '.env' '*/.env'
+          unzip -o "$archive" -d /tmp/sidethoughts-restore -x '.env' '*/.env'
           rsync -a --exclude='.env' /tmp/sidethoughts-restore/ ./
-          # Keep the uploaded archive out of the source commit; preserve existing files not in the archive.
+          # Keep uploaded archives out of the source commit; preserve files not in the archive.
           git add -A
           git reset -- '*.zip' || true
           if git diff --cached --quiet; then
             echo "No project changes to commit."
             exit 0
           fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Restore complete SideThoughts project structure"
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Apply SideThoughts updates from uploaded ZIP"
           git push
