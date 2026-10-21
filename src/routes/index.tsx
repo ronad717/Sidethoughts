@@ -16,7 +16,7 @@ const SettingsPanel = lazy(() => import("@/components/SettingsPanel").then((m) =
 const DMsPanel = lazy(() => import("@/components/DMsPanel").then((m) => ({ default: m.DMsPanel })));
 const QuietSpace = lazy(() => import("@/components/QuietSpace").then((m) => ({ default: m.QuietSpace })));
 const GamesPanel = lazy(() => import("@/components/GamesPanel").then((m) => ({ default: m.GamesPanel })));
-const DiaryPanel = lazy(() => import("@/components/DiaryPanel").then((m) => ({ default: m.DiaryPanel })));
+const DiaryFullScreen = lazy(() => import("@/components/DiaryPanel").then((m) => ({ default: m.DiaryFullScreen })));
 const KindnessWall = lazy(() => import("@/components/KindnessWall").then((m) => ({ default: m.KindnessWall })));
 const PartnersPanel = lazy(() => import("@/components/PartnersPanel").then((m) => ({ default: m.PartnersPanel })));
 import { useSession } from "@/lib/session";
@@ -41,7 +41,6 @@ function Index() {
   const [dmsOpen, setDmsOpen] = useState(false);
   const [quietOpen, setQuietOpen] = useState(false);
   const [gamesOpen, setGamesOpen] = useState(false);
-  const [diaryOpen, setDiaryOpen] = useState(false);
   const [kindnessOpen, setKindnessOpen] = useState(false);
   const [partnersOpen, setPartnersOpen] = useState(false);
   const [unread, setUnread] = useState(0);
@@ -164,7 +163,7 @@ function Index() {
       <TopBar
         room={null} counts={counts} unread={unread} modBadge={modBadge} isMod={isMod}
         onSettings={() => setSettingsOpen(true)} onDMs={() => setDmsOpen(true)} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}
-        onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={() => setDiaryOpen(true)} onKindness={() => setKindnessOpen(true)}
+        onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={() => setCurrentRoom("diary")} onKindness={() => setKindnessOpen(true)}
       />
       <Suspense fallback={null}>
         <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen}/>
@@ -172,18 +171,28 @@ function Index() {
         <QuietSpace open={quietOpen} onOpenChange={setQuietOpen}/>
         <GamesPanel open={gamesOpen} onOpenChange={setGamesOpen}/>
         <PartnersPanel open={partnersOpen} onOpenChange={setPartnersOpen}/>
-        <DiaryPanel open={diaryOpen} onOpenChange={setDiaryOpen}/>
         <KindnessWall open={kindnessOpen} onOpenChange={setKindnessOpen}/>
       </Suspense>
     </>
   );
+
+  if (currentRoom === "diary") {
+    return (
+      <div className="h-dvh overflow-hidden flex flex-col bg-background">
+        <DiaryFullScreen onBack={() => setCurrentRoom(null)}/>
+        <Suspense fallback={null}>
+          <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen}/>
+        </Suspense>
+      </div>
+    );
+  }
 
   return (
     <div className="h-dvh overflow-hidden flex flex-col bg-background">
       <TopBar
         room={currentRoom} counts={counts} unread={unread} modBadge={modBadge} isMod={isMod}
         onSettings={() => setSettingsOpen(true)} onDMs={() => setDmsOpen(true)} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}
-        onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={() => setDiaryOpen(true)} onKindness={() => setKindnessOpen(true)}
+        onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={() => setCurrentRoom("diary")} onKindness={() => setKindnessOpen(true)}
       />
       <div className="flex-1 flex flex-col min-h-0 max-w-4xl w-full mx-auto">
         <ChatRoom room={currentRoom} customRoomInfo={activeCustomRoom}/>
@@ -194,7 +203,6 @@ function Index() {
         <QuietSpace open={quietOpen} onOpenChange={setQuietOpen}/>
         <GamesPanel open={gamesOpen} onOpenChange={setGamesOpen}/>
         <PartnersPanel open={partnersOpen} onOpenChange={setPartnersOpen}/>
-        <DiaryPanel open={diaryOpen} onOpenChange={setDiaryOpen}/>
         <KindnessWall open={kindnessOpen} onOpenChange={setKindnessOpen}/>
       </Suspense>
       <div className="hidden">{account?.username}</div>
@@ -220,7 +228,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
   const customRooms = useCustomRooms();
   const activeCustomRoom = customRooms.find((r) => r.slug === room) ?? null;
   const [dmsVisible, setDmsVisible] = useState(true);
-  const { visible: announcementsVisible, hasAnnouncement, unread: announcementUnread, markSeen: markAnnouncementSeen } = useAnnouncementStatus();
+  const { visible: announcementsVisible, hasAnnouncement, unreadCount: announcementUnreadCount, markSeen: markAnnouncementSeen } = useAnnouncementStatus();
   const [announcementOpen, setAnnouncementOpen] = useState(false);
   const showAnnouncementIcon = (announcementsVisible && hasAnnouncement) || !!account?.is_creator;
   useEffect(() => {
@@ -236,7 +244,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
     <div className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur">
       <div className="max-w-4xl mx-auto w-full px-2 sm:px-4 py-2 sm:py-3 flex items-center gap-2 min-w-0">
         <div className="min-w-0 flex-1 text-xs text-muted-foreground flex items-center gap-1">
-          <span className="truncate max-w-[7rem] sm:max-w-none" style={account?.is_creator ? { color: "#FFC42E", fontWeight: 600 } : (account?.text_color ? { color: account.text_color } : undefined)}>{account?.username ?? (sessionLoading ? "loading..." : "guest")}</span>
+          <span className="truncate max-w-[7rem] sm:max-w-none" style={account?.is_creator ? { color: account.text_color || "#FFC42E", fontWeight: 600 } : (account?.text_color ? { color: account.text_color } : undefined)}>{account?.username ?? (sessionLoading ? "loading..." : "guest")}</span>
           {account?.pronouns && <span className="text-muted-foreground">({account.pronouns})</span>}
           {account?.is_creator && <BadgeCheck className="w-3.5 h-3.5 text-primary"/>}
           {account?.flair && <span title="Streak reward">{account.flair}</span>}
@@ -252,7 +260,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
             </span>
           )}
         </div>
-        <div className="sv-topbar-actions ml-auto flex items-center gap-0.5 sm:gap-1.5 overflow-x-auto shrink-0">
+        <div className="sv-topbar-actions ml-auto flex items-center gap-0.5 sm:gap-1.5 overflow-x-auto min-w-0">
           {showAnnouncementIcon && (
             <div className="relative">
               <Button
@@ -261,7 +269,11 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
               >
                 <Megaphone className="w-5 h-5"/>
               </Button>
-              {announcementUnread && <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary animate-pulse" />}
+              {announcementUnreadCount > 0 && (
+                <span className="absolute top-1 right-1 text-[10px] bg-primary text-primary-foreground rounded-full min-w-4 h-4 grid place-items-center px-1 font-semibold">
+                  +{announcementUnreadCount}
+                </span>
+              )}
             </div>
           )}
           {room && (
@@ -275,7 +287,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => onSwitchRoom("chat")}>💬 chat <span className="ml-auto text-xs text-muted-foreground">{counts.chat}</span></DropdownMenuItem>
-              <DropdownMenuItem onClick={() => onSwitchRoom("vent")}>🕯️ vent <span className="ml-auto text-xs text-muted-foreground">{counts.vent}</span></DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onSwitchRoom("vent")}>🌧️ vent <span className="ml-auto text-xs text-muted-foreground">{counts.vent}</span></DropdownMenuItem>
               {customRooms.map((r) => (
                 <DropdownMenuItem key={r.slug} onClick={() => onSwitchRoom(r.slug)}>{r.emoji} {r.name}</DropdownMenuItem>
               ))}
@@ -295,7 +307,8 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
               {unread > 0 && <span className="absolute top-1 right-1 text-[10px] bg-primary text-primary-foreground rounded-full min-w-4 h-4 grid place-items-center px-1">+{unread}</span>}
             </div>
           )}
-          <div className="relative">
+        </div>
+        <div className="relative shrink-0 ml-1">
             <Button variant="ghost" size="icon" onClick={onSettings} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Settings"><Settings className="w-5 h-5"/></Button>
             {modBadge > 0 && (
               <span className="absolute top-1 right-1 text-[10px] bg-destructive text-destructive-foreground rounded-full min-w-4 h-4 grid place-items-center px-1 font-semibold">
@@ -303,7 +316,6 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
               </span>
             )}
           </div>
-        </div>
       </div>
       <AnnouncementsPanel open={announcementOpen} onOpenChange={setAnnouncementOpen}/>
     </div>

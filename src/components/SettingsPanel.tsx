@@ -200,7 +200,7 @@ function ProfileTab() {
   const { account, refresh, streak } = useSession();
   const longestStreak = streak?.longest ?? 0;
   const [username, setUsername] = useState(account?.username ?? "");
-  const [pronouns, setPronouns] = useState(account?.pronouns ?? "");
+  const [pronouns, setPronouns] = useState(normPronouns(account?.pronouns));
   const [dms, setDms] = useState(account?.dms_consent ?? false);
   const [color, setColor] = useState<string>(account?.text_color ?? "");
   const [font, setFont] = useState<string>(account?.font_family ?? "");
@@ -210,12 +210,12 @@ function ProfileTab() {
   const [birthMonth, setBirthMonth] = useState<string>(dob ? String(dob.getMonth() + 1) : "");
   const [birthYear, setBirthYear] = useState<string>(dob ? String(dob.getFullYear()) : "");
   const ageLocked = account?.date_of_birth != null && !account?.age_edit_available;
-  const anonymous = account?.is_anonymous ?? false;
+  const anonymous = (account?.is_anonymous ?? false) && !account?.is_creator && !account?.is_moderator;
 
   useEffect(() => {
     if (account) {
       setUsername(account.username);
-      setPronouns(account.pronouns ?? ""); setDms(account.dms_consent);
+      setPronouns(normPronouns(account.pronouns)); setDms(account.dms_consent);
       setColor(account.text_color ?? ""); setBio(account.bio ?? "");
       setFont(account.font_family ?? "");
       const d = account.date_of_birth ? new Date(account.date_of_birth + "T00:00:00") : null;
@@ -250,13 +250,13 @@ function ProfileTab() {
     const { error } = await supabase.rpc("update_profile", {
       _caller_code: account.account_number,
       _username: uname,
-      _pronouns: (pronouns.trim() || null) as unknown as string,
+      _pronouns: pronouns as unknown as string,
       _dms_consent: dms,
       _age: account.age as unknown as number,
       _text_color: (color || null) as unknown as string,
     });
     if (error) { toast.error(error.message); return; }
-    if (font !== (account.font_family ?? "")) {
+    if (account.is_creator && font !== (account.font_family ?? "")) {
       const { error: fontError } = await supabase.rpc("set_account_font", { _caller_code: account.account_number, _font: font || null as unknown as string });
       if (fontError) { toast.error(fontError.message); return; }
     }
@@ -304,7 +304,7 @@ function ProfileTab() {
         </p>
       </div>
 
-      <div><Label>Pronouns</Label><Input value={pronouns} onChange={e => setPronouns(e.target.value)} placeholder="e.g. they/them"/></div>
+      <div><Label htmlFor="pronouns">Pronouns</Label><select id="pronouns" value={pronouns} onChange={e => setPronouns(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm"><option value="">Prefer not to say</option><option value="she/her">she/her</option><option value="he/him">he/him</option></select></div>
 
       <div>
         <Label>Bio</Label>
@@ -351,6 +351,7 @@ function ProfileTab() {
         )}
       </div>
 
+      {account?.is_creator && (
       <div>
         <Label>Text font</Label>
         {account?.is_creator ? (
@@ -376,6 +377,7 @@ function ProfileTab() {
           })}
         </div>
       </div>
+      )}
       {!account?.is_creator && (
         <div className="text-xs text-muted-foreground">
           Strikes: <span className="text-foreground font-medium">{account?.strikes ?? 0}/3</span> · reaching 3 = automatic 1-hour ban.
@@ -442,7 +444,7 @@ function AccountTab({ onLogin, onLogout }: {
     toast.success("Your account is now permanent — save your account number below!");
   }
 
-  if (account?.is_anonymous) {
+  if (account?.is_anonymous && !account?.is_creator && !account?.is_moderator) {
     return (
       <div className="space-y-6">
         <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 space-y-3">
@@ -995,12 +997,14 @@ function EditSiteTab() {
   );
 }
 
+function normPronouns(p?: string | null) { return p === "she/her" || p === "he/him" ? p : ""; }
+
 function AboutTab() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-foreground leading-relaxed">
-        Sidethoughts is your low-key corner of the internet — chat, vent, play a game, or write
-        privately, anonymously, at your own pace. No bio, no followers, no reason required.
+        Sidethoughts is a place to chat, vent, play a game, or write
+        privately, anonymously, at your own pace. No profile to build, no reason required.
       </p>
       <p className="text-sm text-muted-foreground leading-relaxed">
         It's not a crisis service or a replacement for real support — just a genuinely good

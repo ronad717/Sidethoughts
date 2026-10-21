@@ -81,9 +81,10 @@ export function DMsPanel({ open, onOpenChange, onUnreadChange }: { open: boolean
             {thread ? `DM · ${thread.username}` : "Messages"}
             {thread && (
               <Button
-                size="sm" variant="ghost" className="h-7 px-2 text-xs ml-auto mr-6"
+                size="sm" variant="ghost" className="h-7 px-2 text-xs ml-auto mr-14"
                 onClick={async () => {
                   if (!account) return;
+                  if (!window.confirm(`Invite ${thread.username} to a game of chess?`)) return;
                   const { error } = await supabase.rpc("send_chess_invite", { _caller_code: account.account_number, _to_id: thread.id });
                   if (error) { toast.error(error.message); return; }
                   toast.success(`Chess invite sent to ${thread.username}. Find it in Quiet Space → Chess.`);

@@ -98,7 +98,10 @@ function MatchPlayer({ match, myId, onBack, onAnswered }: { match: Match; myId: 
   const { account } = useSession();
   const isHost = match.host_id === myId;
   const myAnswers = isHost ? match.host_answers : match.guest_answers;
-  const nextIndex = myAnswers.findIndex(a => a === null || a === undefined);
+  let nextIndex = -1;
+  for (let i = 0; i < match.questions.length; i++) {
+    if (myAnswers[i] === null || myAnswers[i] === undefined) { nextIndex = i; break; }
+  }
   const done = match.status === "done";
   const [submitting, setSubmitting] = useState(false);
 

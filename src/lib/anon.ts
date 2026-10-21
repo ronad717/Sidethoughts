@@ -270,6 +270,6 @@ export function colorStyle(hex: string | null | undefined): CSSProperties {
 // Creator username is always gold, overriding any picked color.
 export const CREATOR_GOLD = "#FFC42E";
 export function usernameStyle(opts: { isCreator?: boolean | null; textColor?: string | null }): CSSProperties {
-  if (opts.isCreator) return colorStyle(CREATOR_GOLD);
+  if (opts.isCreator) return colorStyle(opts.textColor || CREATOR_GOLD);
   return colorStyle(opts.textColor ?? null);
 }

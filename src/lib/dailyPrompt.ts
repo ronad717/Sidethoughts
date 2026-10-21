@@ -66,7 +66,7 @@ export const DAILY_PROMPTS: string[] = [
   "What's a skill you'd want to master if time wasn't an issue?",
   "What's something you changed your mind about recently?",
   "What's a small routine that makes your day feel normal?",
-  "What's something you're low-key excited for this week?",
+  "What's something you're quietly excited for this week?",
   "What's a place that feels like home to you?",
   "What's a lesson you learned the hard way?",
   "What's something you always notice about people?",

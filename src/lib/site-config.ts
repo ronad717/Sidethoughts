@@ -43,10 +43,10 @@ const DEFAULT_SECTION_LABELS: Record<RoomKey, string> = { chat: "chat", vent: "v
 
 const DEFAULTS: Required<SiteConfig> = {
   brandName: "Sidethoughts",
-  tagline: "Your low-key corner of the internet — chat, vent, play, journal, whatever's on your mind.",
+  tagline: "A place to chat, vent, play, journal, or just hang out — anonymously.",
   announcement: "",
   welcomeBadges: ["No sign-up", "100% anonymous", "Actually moderated", "Free, always"],
-  welcomeButton: "I'm in",
+  welcomeButton: "Enter",
   accentColor: "",
   welcomeCards: [],
   gamesVisible: true,
@@ -58,7 +58,7 @@ const DEFAULTS: Required<SiteConfig> = {
   announcementHistory: [],
   socialLinksVisible: true,
   socialLinks: [],
-  partners: [{ name: "Vent.", url: "https://justvent.net/", blurb: "A quiet corner of the internet to let it out anonymously — no accounts, no judgement, just space to say the thing.", logoUrl: "" }],
+  partners: [{ name: "Vent.", url: "https://justvent.net/", blurb: "A simple place to let it out anonymously — no accounts, no judgement, just space to say the thing.", logoUrl: "" }],
   seasonalReskinsVisible: true,
   topicRoomsVisible: true,
   kindnessWallVisible: true,
@@ -146,7 +146,7 @@ const ANNOUNCEMENT_SEEN_KEY = "sv-announcement-seen";
  * announcement, not to build read-receipt infrastructure for a single banner line. */
 export function useAnnouncementStatus() {
   const [siteConfig, setSiteConfig] = useState(DEFAULTS);
-  const [seen, setSeen] = useState<string | null>(() =>
+  const [seenAt, setSeenAt] = useState<string | null>(() =>
     typeof window === "undefined" ? null : localStorage.getItem(ANNOUNCEMENT_SEEN_KEY),
   );
 
@@ -167,12 +167,18 @@ export function useAnnouncementStatus() {
   }, []);
 
   const hasAnnouncement = siteConfig.announcementsVisible && siteConfig.announcement.trim().length > 0;
-  const unread = hasAnnouncement && seen !== siteConfig.announcement;
+  // A real "+N" count (how many announcements landed since you last opened the panel), not just
+  // a yes/no dot — computed from the full history, not only the latest one.
+  const unreadCount = siteConfig.announcementsVisible
+    ? siteConfig.announcementHistory.filter((a) => !seenAt || a.createdAt > seenAt).length
+    : 0;
+  const unread = unreadCount > 0;
 
   function markSeen() {
-    localStorage.setItem(ANNOUNCEMENT_SEEN_KEY, siteConfig.announcement);
-    setSeen(siteConfig.announcement);
+    const now = new Date().toISOString();
+    localStorage.setItem(ANNOUNCEMENT_SEEN_KEY, now);
+    setSeenAt(now);
   }
 
-  return { visible: siteConfig.announcementsVisible, text: siteConfig.announcement, hasAnnouncement, unread, markSeen };
+  return { visible: siteConfig.announcementsVisible, text: siteConfig.announcement, hasAnnouncement, unread, unreadCount, markSeen };
 }

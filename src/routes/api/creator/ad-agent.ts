@@ -9,7 +9,7 @@ function fallback(platform: string, format: string, goal: string, trend: string)
       ? "someone asked what I use when I don't want to explain everything"
       : format === "POV"
         ? "POV: you need to say something, but you don't want a whole group chat about it"
-        : "I found a site that's actually low-key about talking things out.";
+        : "I found a site that's actually pretty good for just talking things out.";
 
   return {
     ok: true,
@@ -37,7 +37,7 @@ function fallback(platform: string, format: string, goal: string, trend: string)
           title: "6–9s",
           visual: "Real screen recording of the actual Sidethoughts site, scrolled at normal human speed — no zoom effects.",
           camera: "Screen-record only, phone held naturally, slight cursor/finger visible tapping.",
-          audio: "Light, low-key background music fades in under the voice, not over it.",
+          audio: "Light, quiet background music fades in under the voice, not over it.",
           caption: "picked a room and just typed",
           text: "I opened Sidethoughts, picked a room, and wrote it out.",
         },

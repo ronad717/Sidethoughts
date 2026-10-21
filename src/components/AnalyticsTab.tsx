@@ -13,6 +13,7 @@ type Analytics = {
   total_messages: number; messages_24h: number; messages_vent: number; messages_chat: number; messages_other: number;
   total_dms: number; online_now: number; active_bans: number; open_reports: number;
   pending_appeals: number; feedback_total: number; countries: Country[]; daily: Daily[];
+  diary_accounts_with_entries: number; diary_entries_total: number;
 };
 
 export function AnalyticsTab() {
@@ -72,6 +73,12 @@ export function AnalyticsTab() {
         <Stat label="DMs sent" value={data.total_dms}/>
         <Stat label="Feedback received" value={data.feedback_total}/>
       </Group>
+
+      <Group title="Diary">
+        <Stat label="People with a diary entry" value={data.diary_accounts_with_entries} accent/>
+        <Stat label="Total diary entries" value={data.diary_entries_total}/>
+      </Group>
+      <p className="-mt-4 text-[11px] text-muted-foreground">Counts only — there is no way to read anyone's actual diary content from here.</p>
 
       <Group title="Moderation">
         <Stat label="Active bans" value={data.active_bans}/>

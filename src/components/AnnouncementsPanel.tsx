@@ -35,7 +35,14 @@ export function AnnouncementsPanel({ open, onOpenChange }: { open: boolean; onOp
     const { error } = await supabase.rpc("update_site_agent_config", { _caller_code: account.account_number, _config: nextConfig });
     setBusy(false);
     if (error) { toast.error(error.message); return; }
-    setConfig((c) => ({ ...c, announcementHistory: nextHistory, announcement: latest }));
+    const merged = { ...config, announcementHistory: nextHistory, announcement: latest };
+    setConfig(merged);
+    // Lets every open tab/component (like the top-bar badge) pick up the change immediately,
+    // instead of waiting on their own 30s poll — this is what makes the +1 badge appear right
+    // away when the creator posts, not up to half a minute later.
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("site-config-updated", { detail: merged }));
+    }
   }
 
   async function post() {

@@ -1,16 +1,47 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/lib/session";
 import { supabase } from "@/integrations/supabase/client";
 import { DIARY_PROMPTS } from "@/lib/diaryPrompts";
-import { ChevronLeft, ChevronRight, Lock, Pencil, Trash2, WifiOff, Eraser, Check } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Lock, Pencil, Trash2, WifiOff, Eraser, Check, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 
-const STICKERS = ["🌸", "🦋", "💫", "✨", "🌈", "🐣", "🍄", "🌙", "⭐️", "💖", "🧸", "🍀", "🎈", "🌻", "🐚", "🕊️", "🌟", "🦢", "🍯", "🪄", "🌼", "☁️"];
+const STICKERS = ["🌸","🦋","💫","✨","🌈","🐣","🍄","🌙","⭐️","💖","🧸","🍀","🎈","🌻","🐚","🕊️","🌟","🦢","🍯","🪄","🌼","☁️","🐰","🐻","🐱","🐶","🦊","🐼","🐥","🦄","🍓","🍒","🍑","🧁","🍪","🍩","🍵","📚","✏️","🎀","💌","🔮","🌷","🌺","🪻","🍂","❄️","☀️","🌊","🎧"];
 const ACCENTS = ["#f5efe4", "#ffe0ec", "#e0f2ff", "#eaffea", "#fff3d6", "#f0e6ff"];
+
+// Ink colours for diary text only. The page backgrounds are always light, so every ink here is a
+// dark, readable shade; the first two are free and the rest unlock every 5 days of streak.
+const INK_COLORS = [
+  { hex: "#2b2118", name: "Brown", days: 0 }, { hex: "#1f2937", name: "Slate", days: 0 },
+  { hex: "#1e3a8a", name: "Navy", days: 5 }, { hex: "#7f1d1d", name: "Maroon", days: 10 },
+  { hex: "#14532d", name: "Forest", days: 15 }, { hex: "#581c87", name: "Plum", days: 20 },
+  { hex: "#9d174d", name: "Berry", days: 25 }, { hex: "#0f766e", name: "Teal", days: 30 },
+  { hex: "#b45309", name: "Amber", days: 40 }, { hex: "#be123c", name: "Crimson", days: 50 },
+];
+const DEFAULT_INK = "#2b2118";
+const SCRIBBLE_COLORS = ["#111827","#6b7280","#e11d48","#f97316","#f59e0b","#eab308","#84cc16","#16a34a","#0d9488","#0ea5e9","#2563eb","#7c3aed","#c026d3","#ec4899","#92400e","#ffffff"];
+
+const STAMP_IDS = ["heart","star","flower","cloud","sun","moon","leaf","cat","paw","bow","rainbow","butterfly"];
+function Stamp({ id, size = 32 }: { id: string; size?: number }) {
+  const c = { width: size, height: size, viewBox: "0 0 32 32", xmlns: "http://www.w3.org/2000/svg", "aria-hidden": true } as const;
+  switch (id) {
+    case "heart": return (<svg {...c}><path d="M16 28C6 21 3 15 3 10.5A6.5 6.5 0 0 1 16 8a6.5 6.5 0 0 1 13 2.5C29 15 26 21 16 28z" fill="#f472b6" stroke="#be185d" strokeWidth="1.5" strokeLinejoin="round"/></svg>);
+    case "star": return (<svg {...c}><polygon points="16,3 20,12 30,13 22.5,19.5 25,29 16,24 7,29 9.5,19.5 2,13 12,12" fill="#fbbf24" stroke="#b45309" strokeWidth="1.5" strokeLinejoin="round"/></svg>);
+    case "flower": return (<svg {...c}><g fill="#fb7185" stroke="#be123c" strokeWidth="1"><circle cx="16" cy="8" r="5"/><circle cx="24" cy="14" r="5"/><circle cx="21" cy="24" r="5"/><circle cx="11" cy="24" r="5"/><circle cx="8" cy="14" r="5"/></g><circle cx="16" cy="16" r="4.5" fill="#fde047" stroke="#ca8a04" strokeWidth="1"/></svg>);
+    case "cloud": return (<svg {...c}><path d="M9 25a6 6 0 0 1-.5-12A8 8 0 0 1 24 14a5.5 5.5 0 0 1 0 11z" fill="#e0f2fe" stroke="#0284c7" strokeWidth="1.5" strokeLinejoin="round"/></svg>);
+    case "sun": return (<svg {...c}><g stroke="#f59e0b" strokeWidth="2" strokeLinecap="round"><path d="M16 3v4M16 25v4M3 16h4M25 16h4M7 7l3 3M22 22l3 3M25 7l-3 3M10 22l-3 3"/></g><circle cx="16" cy="16" r="6" fill="#fde047" stroke="#f59e0b" strokeWidth="1.5"/></svg>);
+    case "moon": return (<svg {...c}><path d="M21 4a12 12 0 1 0 7 20A10 10 0 0 1 21 4z" fill="#fde68a" stroke="#d97706" strokeWidth="1.5" strokeLinejoin="round"/></svg>);
+    case "leaf": return (<svg {...c}><path d="M5 27C5 13 13 5 27 5c0 14-8 22-22 22z" fill="#86efac" stroke="#15803d" strokeWidth="1.5" strokeLinejoin="round"/><path d="M5 27L20 12" stroke="#15803d" strokeWidth="1.5" strokeLinecap="round"/></svg>);
+    case "cat": return (<svg {...c}><path d="M5 6l6 5h10l6-5v15a11 8 0 0 1-22 0z" fill="#fcd9b6" stroke="#b45309" strokeWidth="1.5" strokeLinejoin="round"/><circle cx="12" cy="19" r="1.6" fill="#3b2a1a"/><circle cx="20" cy="19" r="1.6" fill="#3b2a1a"/><path d="M14.5 22.5q1.5 1.5 3 0" stroke="#3b2a1a" strokeWidth="1.2" fill="none" strokeLinecap="round"/></svg>);
+    case "paw": return (<svg {...c}><ellipse cx="16" cy="21" rx="7.5" ry="6" fill="#c4b5fd" stroke="#6d28d9" strokeWidth="1.2"/><g fill="#c4b5fd" stroke="#6d28d9" strokeWidth="1.2"><circle cx="7.5" cy="13" r="3"/><circle cx="13" cy="8" r="3"/><circle cx="19" cy="8" r="3"/><circle cx="24.5" cy="13" r="3"/></g></svg>);
+    case "bow": return (<svg {...c}><path d="M16 16L4 8v16z" fill="#f9a8d4" stroke="#be185d" strokeWidth="1.3" strokeLinejoin="round"/><path d="M16 16l12-8v16z" fill="#f9a8d4" stroke="#be185d" strokeWidth="1.3" strokeLinejoin="round"/><circle cx="16" cy="16" r="3.5" fill="#ec4899" stroke="#be185d" strokeWidth="1.2"/></svg>);
+    case "rainbow": return (<svg {...c}><g fill="none" strokeWidth="3" strokeLinecap="round"><path d="M4 25a12 12 0 0 1 24 0" stroke="#f87171"/><path d="M8.5 25a7.5 7.5 0 0 1 15 0" stroke="#fbbf24"/><path d="M13 25a3 3 0 0 1 6 0" stroke="#60a5fa"/></g></svg>);
+    case "butterfly": return (<svg {...c}><g stroke="#6d28d9" strokeWidth="1.1"><circle cx="10" cy="11" r="6" fill="#c4b5fd"/><circle cx="22" cy="11" r="6" fill="#c4b5fd"/><circle cx="11" cy="21" r="5" fill="#f0abfc"/><circle cx="21" cy="21" r="5" fill="#f0abfc"/></g><rect x="15" y="7" width="2" height="19" rx="1" fill="#4c1d95"/></svg>);
+    default: return null;
+  }
+}
 
 function toISODate(d: Date) {
   // Local calendar date, not UTC — d.toISOString() shifts to UTC and can silently roll the date
@@ -24,9 +55,9 @@ function prettyDate(iso: string) {
   return d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
 }
 
-type EntryData = { content: string; stickers: string[]; scribbleDataUrl: string | null; accentColor: string | null; mood: string | null; updatedAt: string };
+type EntryData = { content: string; stickers: string[]; scribbles: string[]; accentColor: string | null; mood: string | null; textColor: string | null; updatedAt: string };
 const MOODS = ["😢", "😔", "😐", "🙂", "😄"];
-const emptyEntry = (): EntryData => ({ content: "", stickers: [], scribbleDataUrl: null, accentColor: null, mood: null, updatedAt: new Date(0).toISOString() });
+const emptyEntry = (): EntryData => ({ content: "", stickers: [], scribbles: [], accentColor: null, mood: null, textColor: null, updatedAt: new Date(0).toISOString() });
 
 function localKey(accountId: string, date: string) { return `diary:${accountId}:${date}`; }
 
@@ -34,7 +65,24 @@ function loadLocal(accountId: string, date: string): EntryData | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(localKey(accountId, date));
-    return raw ? (JSON.parse(raw) as EntryData) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<EntryData> & { scribbleDataUrl?: string | null };
+    // Normalize old cached shapes (a single scribbleDataUrl instead of a scribbles array) so a
+    // page saved locally before the multi-scribble update doesn't crash on load.
+    const scribbles = Array.isArray(parsed.scribbles)
+      ? parsed.scribbles
+      : parsed.scribbleDataUrl
+        ? [parsed.scribbleDataUrl]
+        : [];
+    return {
+      content: parsed.content ?? "",
+      stickers: Array.isArray(parsed.stickers) ? parsed.stickers : [],
+      scribbles,
+      accentColor: parsed.accentColor ?? null,
+      mood: parsed.mood ?? null,
+      textColor: parsed.textColor ?? null,
+      updatedAt: parsed.updatedAt ?? new Date(0).toISOString(),
+    };
   } catch { return null; }
 }
 function saveLocal(accountId: string, date: string, entry: EntryData) {
@@ -44,10 +92,12 @@ function saveLocal(accountId: string, date: string, entry: EntryData) {
 
 // A real freehand scribble layer: pointer-driven drawing onto a canvas, exported as a small
 // PNG data URL that's saved alongside the entry's text.
-function ScribblePad({ initial, onSave, onCancel }: { initial: string | null; onSave: (dataUrl: string | null) => void; onCancel: () => void }) {
+function ScribblePad({ initial, onSave, onCancel, onDelete }: { initial: string | null; onSave: (dataUrl: string | null) => void; onCancel: () => void; onDelete?: () => void }) {
   const ref = useRef<HTMLCanvasElement | null>(null);
   const drawing = useRef(false);
   const [color, setColor] = useState("#e11d48");
+  const [tool, setTool] = useState<"pen" | "eraser">("pen");
+  const [size, setSize] = useState(4);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -86,37 +136,48 @@ function ScribblePad({ initial, onSave, onCancel }: { initial: string | null; on
           if (!drawing.current) return;
           const ctx = ref.current!.getContext("2d")!;
           const { x, y } = pos(e);
-          ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.lineJoin = "round";
+          ctx.strokeStyle = tool === "eraser" ? "#ffffff" : color; ctx.lineWidth = tool === "eraser" ? size * 4 : size; ctx.lineCap = "round"; ctx.lineJoin = "round";
           ctx.lineTo(x, y); ctx.stroke();
         }}
         onPointerUp={() => { drawing.current = false; }}
         onPointerLeave={() => { drawing.current = false; }}
       />
-      <div className="flex items-center gap-2">
-        {["#e11d48", "#2563eb", "#16a34a", "#a855f7", "#111827"].map((c) => (
-          <button key={c} type="button" onClick={() => setColor(c)} className={`h-6 w-6 rounded-full border-2 ${color === c ? "border-foreground" : "border-transparent"}`} style={{ background: c }} aria-label={`Draw in ${c}`}/>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" variant={tool === "pen" ? "default" : "ghost"} onClick={() => setTool("pen")}><Pencil className="w-3.5 h-3.5 mr-1"/>Pen</Button>
+        <Button size="sm" variant={tool === "eraser" ? "default" : "ghost"} onClick={() => setTool("eraser")}><Eraser className="w-3.5 h-3.5 mr-1"/>Eraser</Button>
+        {[2, 4, 8, 14].map((n) => (
+          <button key={n} type="button" onClick={() => setSize(n)} className={`grid h-6 w-6 place-items-center rounded-full border ${size === n ? "border-foreground" : "border-border"}`} aria-label={`Brush size ${n}`}><span className="rounded-full bg-foreground" style={{ width: Math.min(n, 14) + 2, height: Math.min(n, 14) + 2 }}/></button>
+        ))}
+        <span className="basis-full"/>
+        {SCRIBBLE_COLORS.map((c) => (
+          <button key={c} type="button" onClick={() => { setColor(c); setTool("pen"); }} className={`h-6 w-6 rounded-full border-2 ${color === c && tool === "pen" ? "border-foreground" : "border-border"}`} style={{ background: c }} aria-label={`Draw in ${c}`}/>
         ))}
         <Button size="sm" variant="ghost" className="ml-auto" onClick={() => { const ctx = ref.current!.getContext("2d")!; ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, ref.current!.width, ref.current!.height); }}>
-          <Eraser className="w-3.5 h-3.5 mr-1"/>Clear
+          <Eraser className="w-3.5 h-3.5 mr-1"/>Clear all
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancel}>Cancel</Button>
-        <Button size="sm" onClick={() => onSave(ref.current!.toDataURL("image/png"))}><Check className="w-3.5 h-3.5 mr-1"/>Save scribble</Button>
+        {onDelete && <Button size="sm" variant="ghost" className="text-destructive" onClick={onDelete}><X className="w-3.5 h-3.5 mr-1"/>Delete page</Button>}
+        <Button size="sm" onClick={() => onSave(ref.current!.toDataURL("image/png"))}><Check className="w-3.5 h-3.5 mr-1"/>Save page</Button>
       </div>
     </div>
   );
 }
 
 function DiaryBook() {
-  const { account } = useSession();
+  const { account, streak } = useSession();
+  const longestStreak = streak?.longest ?? 0;
   const [date, setDate] = useState(() => toISODate(new Date()));
   const [entry, setEntry] = useState<EntryData>(emptyEntry());
   const [showScribble, setShowScribble] = useState(false);
+  const [scribbleIndex, setScribbleIndex] = useState<number | null>(null); // null = adding a new page
   const [recentDates, setRecentDates] = useState<string[]>([]);
   const [moodHistory, setMoodHistory] = useState<{ entry_date: string; mood: string }[]>([]);
   const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const lastDirRef = useRef<"next" | "prev">("next");
+  const [dirty, setDirty] = useState(false);
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
 
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false);
@@ -140,9 +201,9 @@ function DiaryBook() {
     const local = loadLocal(account.id, date);
     if (local) setEntry(local); else setEntry(emptyEntry());
     void supabase.rpc("get_diary_entry", { _caller_code: account.account_number, _entry_date: date }).then(({ data }) => {
-      const row = Array.isArray(data) && data.length > 0 ? data[0] as { content: string; stickers: string[]; scribble_data_url: string | null; accent_color: string | null; mood: string | null; updated_at: string } : null;
+      const row = Array.isArray(data) && data.length > 0 ? data[0] as { content: string; stickers: string[]; scribbles: string[]; accent_color: string | null; mood: string | null; text_color?: string | null; updated_at: string } : null;
       if (!row) return;
-      const remote: EntryData = { content: row.content, stickers: Array.isArray(row.stickers) ? row.stickers : [], scribbleDataUrl: row.scribble_data_url, accentColor: row.accent_color, mood: row.mood, updatedAt: row.updated_at };
+      const remote: EntryData = { content: row.content, stickers: Array.isArray(row.stickers) ? row.stickers : [], scribbles: Array.isArray(row.scribbles) ? row.scribbles : [], accentColor: row.accent_color, mood: row.mood, textColor: row.text_color ?? null, updatedAt: row.updated_at };
       const currentLocal = loadLocal(account.id, date);
       if (!currentLocal || new Date(remote.updatedAt) > new Date(currentLocal.updatedAt)) {
         setEntry(remote);
@@ -151,24 +212,45 @@ function DiaryBook() {
     });
   }, [account?.account_number, date]);
 
+  function persist(stamped: EntryData, announce = false) {
+    if (!account) return;
+    void supabase.rpc("save_diary_entry", {
+      _caller_code: account.account_number, _entry_date: date,
+      _content: stamped.content, _stickers: stamped.stickers as unknown as string,
+      _scribbles: stamped.scribbles as unknown as string, _accent_color: stamped.accentColor as unknown as string,
+      _mood: stamped.mood as unknown as string, _text_color: stamped.textColor as unknown as string,
+    }).then(({ error }) => {
+      if (!error) {
+        setRecentDates((prev) => prev.includes(date) ? prev : [date, ...prev].slice(0, 14));
+        setDirty(false); setSavedAt(new Date());
+        if (announce) toast.success("Saved");
+      } else if (announce) {
+        toast.error("Couldn't reach the server — it's saved on this device and will sync later.");
+      }
+    });
+  }
+
   function scheduleSave(next: EntryData) {
     if (!account) return;
     const stamped = { ...next, updatedAt: new Date().toISOString() };
     setEntry(stamped);
+    setDirty(true);
     saveLocal(account.id, date, stamped);
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
-      void supabase.rpc("save_diary_entry", {
-        _caller_code: account.account_number, _entry_date: date,
-        _content: stamped.content, _stickers: stamped.stickers as unknown as string,
-        _scribble_data_url: stamped.scribbleDataUrl as unknown as string, _accent_color: stamped.accentColor as unknown as string,
-        _mood: stamped.mood as unknown as string,
-      }).then(({ error }) => {
-        if (!error) setRecentDates((prev) => prev.includes(date) ? prev : [date, ...prev].slice(0, 14));
-        // A failed save (offline, etc.) is fine — the local copy already has it, and the next
-        // successful load will reconcile by timestamp.
-      });
-    }, 1200);
+    saveTimer.current = setTimeout(() => persist(stamped), 1200);
+  }
+
+  function saveNow() {
+    if (!account) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    const stamped = { ...entry, updatedAt: new Date().toISOString() };
+    saveLocal(account.id, date, stamped);
+    persist(stamped, true);
+  }
+
+  function addStamp(id: string) {
+    if (entry.stickers.length >= 16) { toast("That page is full of stamps — tap one to remove it."); return; }
+    scheduleSave({ ...entry, stickers: [...entry.stickers, id] });
   }
 
   useEffect(() => {
@@ -260,10 +342,24 @@ function DiaryBook() {
             onChange={(e) => scheduleSave({ ...entry, content: e.target.value })}
             placeholder="Write whatever you need to today... no one else will ever read this."
             rows={8}
-            className="bg-transparent border-none focus-visible:ring-0 resize-none text-[15px] leading-relaxed shadow-none"
+            className="bg-transparent border-none focus-visible:ring-0 resize-none text-[15px] leading-relaxed shadow-none placeholder:text-black/40" style={{ color: entry.textColor || DEFAULT_INK }}
           />
-          {entry.scribbleDataUrl && (
-            <img src={entry.scribbleDataUrl} alt="Your scribble" className="mt-2 max-h-40 rounded-lg border border-border/60 bg-white"/>
+          {entry.stickers.some((id) => STAMP_IDS.includes(id)) && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {entry.stickers.map((id, i) => STAMP_IDS.includes(id) ? (
+                <button key={`${id}-${i}`} type="button" title="Tap to remove" onClick={() => scheduleSave({ ...entry, stickers: entry.stickers.filter((_, k) => k !== i) })} className="hover:opacity-70"><Stamp id={id} size={30}/></button>
+              ) : null)}
+            </div>
+          )}
+          {entry.scribbles.length > 0 && (
+            <div className="mt-2 flex gap-2 flex-wrap">
+              {entry.scribbles.map((s, i) => (
+                <button key={i} type="button" onClick={() => { setScribbleIndex(i); setShowScribble(true); }} className="relative rounded-lg border border-border/60 overflow-hidden hover:border-primary">
+                  <img src={s} alt={`Scribble page ${i + 1}`} className="h-20 w-20 object-cover bg-white"/>
+                  <span className="absolute bottom-0.5 right-0.5 text-[9px] bg-black/50 text-white rounded px-1">{i + 1}</span>
+                </button>
+              ))}
+            </div>
           )}
         </div>
       </div>
@@ -280,16 +376,50 @@ function DiaryBook() {
           <button key={c} type="button" onClick={() => scheduleSave({ ...entry, accentColor: c })} className={`h-6 w-6 rounded-full border-2 ${accent === c ? "border-primary" : "border-border"}`} style={{ background: c }} aria-label={`Page color ${c}`}/>
         ))}
         <div className="ml-auto flex gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setShowScribble((v) => !v)}><Pencil className="w-3.5 h-3.5 mr-1"/>{entry.scribbleDataUrl ? "Edit scribble" : "Scribble"}</Button>
+          <Button size="sm" variant="secondary" onClick={() => { setScribbleIndex(null); setShowScribble(true); }}><Plus className="w-3.5 h-3.5 mr-1"/>Scribble page</Button>
+          <Button size="sm" onClick={saveNow}><Check className="w-3.5 h-3.5 mr-1"/>Save</Button>
           <Button size="sm" variant="ghost" className="text-destructive" onClick={deleteEntry}><Trash2 className="w-3.5 h-3.5 mr-1"/>Delete page</Button>
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted-foreground">Ink:</span>
+        {INK_COLORS.map((c) => {
+          const unlocked = !!account?.is_creator || longestStreak >= c.days;
+          const active = (entry.textColor || DEFAULT_INK) === c.hex;
+          return (
+            <button key={c.hex} type="button" disabled={!unlocked}
+              title={unlocked ? c.name : `Unlocks at a ${c.days}-day streak`}
+              onClick={() => scheduleSave({ ...entry, textColor: c.hex })}
+              className={`h-6 w-6 rounded-full border-2 ${active ? "border-primary ring-1 ring-primary" : "border-border"} ${unlocked ? "" : "opacity-30 cursor-not-allowed"}`}
+              style={{ background: c.hex }} aria-label={`Ink ${c.name}`}/>
+          );
+        })}
+        <span className="ml-auto text-xs text-muted-foreground">{dirty ? "Saving…" : savedAt ? "Saved ✓" : ""}</span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-xs text-muted-foreground mr-1">Stamps:</span>
+        {STAMP_IDS.map((id) => (
+          <button key={id} type="button" onClick={() => addStamp(id)} className="hover:scale-110 transition-transform" aria-label={`Add ${id} stamp`}><Stamp id={id} size={28}/></button>
+        ))}
+      </div>
+
       {showScribble && (
         <ScribblePad
-          initial={entry.scribbleDataUrl}
+          initial={scribbleIndex != null ? entry.scribbles[scribbleIndex] ?? null : null}
           onCancel={() => setShowScribble(false)}
-          onSave={(dataUrl) => { scheduleSave({ ...entry, scribbleDataUrl: dataUrl }); setShowScribble(false); }}
+          onDelete={scribbleIndex != null ? () => {
+            scheduleSave({ ...entry, scribbles: entry.scribbles.filter((_, i) => i !== scribbleIndex) });
+            setShowScribble(false);
+          } : undefined}
+          onSave={(dataUrl) => {
+            if (!dataUrl) { setShowScribble(false); return; }
+            const next = [...entry.scribbles];
+            if (scribbleIndex != null) next[scribbleIndex] = dataUrl; else next.push(dataUrl);
+            scheduleSave({ ...entry, scribbles: next });
+            setShowScribble(false);
+          }}
         />
       )}
 
@@ -325,6 +455,7 @@ function PromptsNotebook() {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const saveTimers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+  const [savedIdx, setSavedIdx] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     if (!account) return;
@@ -338,10 +469,11 @@ function PromptsNotebook() {
 
   function onChange(i: number, value: string) {
     setAnswers((prev) => ({ ...prev, [i]: value }));
+    setSavedIdx((prev) => ({ ...prev, [i]: false }));
     if (!account) return;
     if (saveTimers.current[i]) clearTimeout(saveTimers.current[i]);
     saveTimers.current[i] = setTimeout(() => {
-      void supabase.rpc("save_prompt_answer", { _caller_code: account.account_number, _prompt_index: i, _answer: value });
+      void supabase.rpc("save_prompt_answer", { _caller_code: account.account_number, _prompt_index: i, _answer: value }).then(({ error }) => { if (!error) setSavedIdx((prev) => ({ ...prev, [i]: true })); });
     }, 1000);
   }
 
@@ -370,6 +502,16 @@ function PromptsNotebook() {
                   placeholder="Your answer, just for you..."
                   rows={3}
                 />
+                <div className="mt-2 flex items-center gap-2">
+                  <Button size="sm" onClick={() => {
+                    if (!account) return;
+                    if (saveTimers.current[i]) clearTimeout(saveTimers.current[i]);
+                    void supabase.rpc("save_prompt_answer", { _caller_code: account.account_number, _prompt_index: i, _answer: answers[i] ?? "" }).then(({ error }) => {
+                      if (error) toast.error("Couldn't save that right now."); else { setSavedIdx((prev) => ({ ...prev, [i]: true })); toast.success("Saved"); }
+                    });
+                  }}><Check className="w-3.5 h-3.5 mr-1"/>Save</Button>
+                  <span className="text-xs text-muted-foreground">{savedIdx[i] ? "Saved ✓" : ""}</span>
+                </div>
               </div>
             )}
           </div>
@@ -447,13 +589,18 @@ function TimeCapsuleNotebook() {
   );
 }
 
-export function DiaryPanel({ open, onOpenChange }: { open: boolean; onOpenChange: (o: boolean) => void }) {
+// Full-screen, like the chat rooms — not a popup. The creator asked for this specifically so
+// the diary feels like its own real space rather than a modal dialog stacked on top of the app.
+export function DiaryFullScreen({ onBack }: { onBack: () => void }) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-1rem)] sm:w-full max-w-xl max-h-[90dvh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">📔 Diary</DialogTitle>
-        </DialogHeader>
+    <div className="flex-1 flex flex-col min-h-0 max-w-2xl w-full mx-auto">
+      <div className="flex items-center gap-2 border-b border-border px-3 py-2.5 sm:px-4">
+        <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back" className="shrink-0">
+          <ArrowLeft className="w-5 h-5"/>
+        </Button>
+        <span className="text-lg font-medium flex items-center gap-2">📔 Diary</span>
+      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3 sm:px-4">
         <Tabs defaultValue="diary">
           <TabsList className="w-full">
             <TabsTrigger value="diary" className="flex-1">Diary</TabsTrigger>
@@ -464,7 +611,7 @@ export function DiaryPanel({ open, onOpenChange }: { open: boolean; onOpenChange
           <TabsContent value="prompts"><PromptsNotebook/></TabsContent>
           <TabsContent value="capsule"><TimeCapsuleNotebook/></TabsContent>
         </Tabs>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </div>
   );
 }

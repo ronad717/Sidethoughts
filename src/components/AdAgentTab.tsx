@@ -15,7 +15,7 @@ function localAdPlan(platform: string, format: string, goal: string, trend: stri
     ? "someone asked where I go when I just need to get a thought out"
     : format === "Fast problem → solution"
       ? "when you have something to say but do not want a whole conversation"
-      : "POV: you found a quiet corner of the internet that actually feels low-key";
+      : "POV: you found a quiet corner of the internet that actually feels genuine";
   return {
     hook,
     scenes: [
