@@ -9,22 +9,21 @@ function AboutPage() {
         <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">← Back to Sidethoughts</Link>
 
         <h1 className="mt-6 text-3xl sm:text-4xl font-semibold text-foreground">About Sidethoughts</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Why this exists, in the founder's own words.</p>
+        <p className="mt-2 text-sm text-muted-foreground">A little about what Sidethoughts is for.</p>
 
         <div className="mt-8 space-y-4 text-base sm:text-lg leading-relaxed text-foreground">
           <p>
-            Sidethoughts started as a place to just say the thing — no bio, no followers, no
-            main character energy required. Sometimes that's venting, sometimes it's just chat
-            about nothing, sometimes it's a game or a journal entry instead of words at all.
+            Sidethoughts is a place to talk without having to be anyone in particular. Chat, share
+            what's on your mind, play a game, or write in a private journal — with no profile to
+            build and no audience to perform for.
           </p>
           <p>
-            No "good enough" reason needed for any of it. Stay anonymous, come and go as you
-            want, and use whichever part of it actually fits your mood that day.
+            Some days you want company, and some days you just want somewhere to put your thoughts.
+            Use whichever part suits you, and leave whenever you like.
           </p>
           <p>
-            It's not a replacement for real support when you actually need it — but it's a
-            genuinely good place to hang out, vent, or kill some time with people who aren't
-            going to ask who you are.
+            It's a friendly, moderated space, though not a replacement for professional help. If you
+            ever need real support, helpline details are always available in Settings.
           </p>
         </div>
 
