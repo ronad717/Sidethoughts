@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS pres_sel ON public.presence;

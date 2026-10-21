@@ -1,0 +1,311 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState, lazy, Suspense } from "react";
+import { AgeGate } from "@/components/AgeGate";
+import { Welcome } from "@/components/Welcome";
+import { Guidelines } from "@/components/Guidelines";
+import { RoomPicker } from "@/components/RoomPicker";
+import { ChatRoom } from "@/components/ChatRoom";
+import { BanScreen } from "@/components/BanScreen";
+
+// Lazy-loaded: these are always mounted (each manages its own open/closed state via an `open`
+// prop) but a first-time visitor won't touch any of them before AgeGate/Welcome/Guidelines/
+// RoomPicker — bundling their code into the critical initial chunk only slows down the very
+// first paint. Splitting them into separate chunks lets the browser fetch them in the
+// background while the person is still reading the welcome/guidelines screens.
+const SettingsPanel = lazy(() => import("@/components/SettingsPanel").then((m) => ({ default: m.SettingsPanel })));
+const DMsPanel = lazy(() => import("@/components/DMsPanel").then((m) => ({ default: m.DMsPanel })));
+const QuietSpace = lazy(() => import("@/components/QuietSpace").then((m) => ({ default: m.QuietSpace })));
+const GamesPanel = lazy(() => import("@/components/GamesPanel").then((m) => ({ default: m.GamesPanel })));
+const DiaryPanel = lazy(() => import("@/components/DiaryPanel").then((m) => ({ default: m.DiaryPanel })));
+const KindnessWall = lazy(() => import("@/components/KindnessWall").then((m) => ({ default: m.KindnessWall })));
+const PartnersPanel = lazy(() => import("@/components/PartnersPanel").then((m) => ({ default: m.PartnersPanel })));
+import { useSession } from "@/lib/session";
+import { defaultSiteConfig, loadSiteConfig, useAnnouncementStatus } from "@/lib/site-config";
+import { useCustomRooms } from "@/lib/customRooms";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { AppWindow, Settings, MessageSquare, BadgeCheck, Leaf, Handshake, Gamepad2, Megaphone, BookOpen, HeartHandshake } from "lucide-react";
+import { AnnouncementsPanel } from "@/components/AnnouncementsPanel";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
+import { playSound, primeAudio } from "@/lib/sounds";
+import { useRef } from "react";
+
+export const Route = createFileRoute("/")({ component: Index });
+
+function Index() {
+  const { account, loading, activeBan, welcomeSeen, ageConfirmed, ageBlocked, guidelinesAccepted, currentRoom, setCurrentRoom } = useSession();
+  const customRooms = useCustomRooms();
+  const activeCustomRoom = customRooms.find((r) => r.slug === currentRoom) ?? null;
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [dmsOpen, setDmsOpen] = useState(false);
+  const [quietOpen, setQuietOpen] = useState(false);
+  const [gamesOpen, setGamesOpen] = useState(false);
+  const [diaryOpen, setDiaryOpen] = useState(false);
+  const [kindnessOpen, setKindnessOpen] = useState(false);
+  const [partnersOpen, setPartnersOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const [counts, setCounts] = useState({ vent: 0, chat: 0 });
+  const [modBadge, setModBadge] = useState(0);
+  const prev = useRef<{ dm: number; fr: number; mod: number; fb: number } | null>(null);
+  const prevUnread = useRef(0);
+
+  const isMod = !!(account?.is_creator || account?.is_moderator);
+
+  useEffect(() => { primeAudio(); }, []);
+
+  // Gentle break reminder after 2 continuous hours in this tab — not nagging, dismissible,
+  // and it resets its own timer once shown so it won't repeat every few minutes after.
+  useEffect(() => {
+    const START_KEY = "sv-session-start";
+    const SNOOZE_KEY = "sv-break-snoozed-at";
+    let start = Number(sessionStorage.getItem(START_KEY));
+    if (!start) { start = Date.now(); sessionStorage.setItem(START_KEY, String(start)); }
+    const TWO_HOURS = 2 * 60 * 60 * 1000;
+    const check = () => {
+      const snoozedAt = Number(sessionStorage.getItem(SNOOZE_KEY) || 0);
+      const since = Math.max(start, snoozedAt);
+      if (Date.now() - since >= TWO_HOURS) {
+        sessionStorage.setItem(SNOOZE_KEY, String(Date.now()));
+        toast.message("You've been here a couple hours 🌿 — a quick break might feel good.", {
+          duration: 12000,
+          action: { label: "I'm okay", onClick: () => sessionStorage.setItem(SNOOZE_KEY, String(Date.now())) },
+        });
+      }
+    };
+    const t = setInterval(check, 5 * 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (unread > prevUnread.current) playSound("dm");
+    prevUnread.current = unread;
+  }, [unread]);
+
+  useEffect(() => {
+    if (!account) { setModBadge(0); return; }
+    let alive = true;
+    async function load() {
+      const lastSeen = typeof window !== "undefined" ? localStorage.getItem("mod-inbox-last-seen") : null;
+      const feedbackLastSeen = typeof window !== "undefined" ? localStorage.getItem("feedback-last-seen") : null;
+      const { data } = await supabase.rpc("get_settings_badges", {
+        _caller_code: account!.account_number,
+        _mod_inbox_last_seen: lastSeen ?? undefined,
+        _feedback_last_seen: feedbackLastSeen ?? undefined,
+      });
+      if (!alive) return;
+      const row = Array.isArray(data) && data.length > 0 ? data[0] as {
+        pending_friend_requests: number; open_reports: number; pending_appeals: number; mod_inbox_new: number; feedback_new: number;
+      } : null;
+      if (!row) { setModBadge(0); return; }
+      const fr = row.pending_friend_requests ?? 0;
+      const modCount = (row.open_reports ?? 0) + (row.pending_appeals ?? 0) + (row.mod_inbox_new ?? 0);
+      const fb = account!.is_creator ? (row.feedback_new ?? 0) : 0;
+      if (prev.current) {
+        if (fr > prev.current.fr) playSound("friend");
+        else if (modCount > prev.current.mod) playSound("mod");
+        else if (fb > prev.current.fb) playSound("alert");
+      }
+      prev.current = { dm: 0, fr, mod: modCount, fb };
+      // The settings-gear "+N" badge previously only summed friend requests + reports/appeals/mod
+      // inbox — feedback played its alert sound but never actually added to the number, so the
+      // badge looked like it lost count of what it was for. Feedback now counts toward it too.
+      setModBadge(fr + modCount + fb);
+    }
+    load();
+    const ch = supabase.channel("gearbadge")
+      .on("postgres_changes", { event: "*", schema: "public", table: "mod_team_messages" }, () => load())
+      .subscribe();
+    const t = setInterval(load, 10000);
+    return () => { alive = false; clearInterval(t); supabase.removeChannel(ch); };
+  }, [account?.id, isMod, account]);
+
+  useEffect(() => {
+    async function load() {
+      const { data } = await supabase.rpc("get_room_counts");
+      const c = { vent: 0, chat: 0 };
+      (data ?? []).forEach((r: { room: string | null; count: number }) => {
+        if (r.room === "vent" || r.room === "chat") c[r.room] = r.count;
+      });
+      setCounts(c);
+    }
+    load();
+    const t = setInterval(load, 5_000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (!account) return;
+    let alive = true;
+    async function loadNotifications() {
+      const { data } = await supabase.rpc("list_my_notifications", { _caller_code: account!.account_number });
+      if (!alive || !data || data.length === 0) return;
+      const rows = data as Array<{ id: string; content: string }>;
+      rows.forEach(n => toast.success(n.content, { duration: 9000 }));
+      await supabase.rpc("mark_notifications_read", { _caller_code: account!.account_number, _ids: rows.map(n => n.id) });
+      setDmsOpen(true);
+    }
+    loadNotifications();
+    const t = setInterval(loadNotifications, 10000);
+    return () => { alive = false; clearInterval(t); };
+  }, [account?.account_number]);
+
+  if (loading) {
+    return <div className="min-h-screen grid place-items-center text-muted-foreground">loading...</div>;
+  }
+  if (activeBan) return <BanScreen/>;
+  if (ageBlocked) return <AgeGate/>;
+  if (!welcomeSeen) return <Welcome/>;
+  if (!ageConfirmed) return <AgeGate/>;
+  if (!guidelinesAccepted) return <Guidelines/>;
+  if (!currentRoom) return (
+    <>
+      <RoomPicker onPick={setCurrentRoom} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}/>
+      <TopBar
+        room={null} counts={counts} unread={unread} modBadge={modBadge} isMod={isMod}
+        onSettings={() => setSettingsOpen(true)} onDMs={() => setDmsOpen(true)} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}
+        onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={() => setDiaryOpen(true)} onKindness={() => setKindnessOpen(true)}
+      />
+      <Suspense fallback={null}>
+        <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen}/>
+        <DMsPanel open={dmsOpen} onOpenChange={setDmsOpen} onUnreadChange={setUnread}/>
+        <QuietSpace open={quietOpen} onOpenChange={setQuietOpen}/>
+        <GamesPanel open={gamesOpen} onOpenChange={setGamesOpen}/>
+        <PartnersPanel open={partnersOpen} onOpenChange={setPartnersOpen}/>
+        <DiaryPanel open={diaryOpen} onOpenChange={setDiaryOpen}/>
+        <KindnessWall open={kindnessOpen} onOpenChange={setKindnessOpen}/>
+      </Suspense>
+    </>
+  );
+
+  return (
+    <div className="h-dvh overflow-hidden flex flex-col bg-background">
+      <TopBar
+        room={currentRoom} counts={counts} unread={unread} modBadge={modBadge} isMod={isMod}
+        onSettings={() => setSettingsOpen(true)} onDMs={() => setDmsOpen(true)} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}
+        onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={() => setDiaryOpen(true)} onKindness={() => setKindnessOpen(true)}
+      />
+      <div className="flex-1 flex flex-col min-h-0 max-w-4xl w-full mx-auto">
+        <ChatRoom room={currentRoom} customRoomInfo={activeCustomRoom}/>
+      </div>
+      <Suspense fallback={null}>
+        <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen}/>
+        <DMsPanel open={dmsOpen} onOpenChange={setDmsOpen} onUnreadChange={setUnread}/>
+        <QuietSpace open={quietOpen} onOpenChange={setQuietOpen}/>
+        <GamesPanel open={gamesOpen} onOpenChange={setGamesOpen}/>
+        <PartnersPanel open={partnersOpen} onOpenChange={setPartnersOpen}/>
+        <DiaryPanel open={diaryOpen} onOpenChange={setDiaryOpen}/>
+        <KindnessWall open={kindnessOpen} onOpenChange={setKindnessOpen}/>
+      </Suspense>
+      <div className="hidden">{account?.username}</div>
+    </div>
+  );
+}
+
+function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQuiet, onGames, onSwitchRoom, onPartners, onDiary, onKindness }: {
+  room: string | null;
+  counts: { vent: number; chat: number };
+  unread: number;
+  modBadge: number;
+  isMod: boolean;
+  onSettings: () => void; onDMs: () => void; onQuiet: () => void; onGames: () => void;
+  onSwitchRoom: (r: string) => void;
+  onPartners: () => void;
+  onDiary: () => void;
+  onKindness: () => void;
+}) {
+  const { account, streak, loading: sessionLoading } = useSession();
+  const [siteConfig, setSiteConfig] = useState(defaultSiteConfig);
+  useEffect(() => { void loadSiteConfig().then(setSiteConfig); }, []);
+  const customRooms = useCustomRooms();
+  const activeCustomRoom = customRooms.find((r) => r.slug === room) ?? null;
+  const [dmsVisible, setDmsVisible] = useState(true);
+  const { visible: announcementsVisible, hasAnnouncement, unread: announcementUnread, markSeen: markAnnouncementSeen } = useAnnouncementStatus();
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const showAnnouncementIcon = (announcementsVisible && hasAnnouncement) || !!account?.is_creator;
+  useEffect(() => {
+    void loadSiteConfig().then((c) => setDmsVisible(c.dmsVisible !== false));
+    const onUpdate = (event: Event) => {
+      const detail = (event as CustomEvent<{ dmsVisible?: boolean }>).detail;
+      if (detail) setDmsVisible(detail.dmsVisible !== false);
+    };
+    window.addEventListener("site-config-updated", onUpdate);
+    return () => window.removeEventListener("site-config-updated", onUpdate);
+  }, []);
+  return (
+    <div className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur">
+      <div className="max-w-4xl mx-auto w-full px-2 sm:px-4 py-2 sm:py-3 flex items-center gap-2 min-w-0">
+        <div className="min-w-0 flex-1 text-xs text-muted-foreground flex items-center gap-1">
+          <span className="truncate max-w-[7rem] sm:max-w-none" style={account?.is_creator ? { color: "#FFC42E", fontWeight: 600 } : (account?.text_color ? { color: account.text_color } : undefined)}>{account?.username ?? (sessionLoading ? "loading..." : "guest")}</span>
+          {account?.pronouns && <span className="text-muted-foreground">({account.pronouns})</span>}
+          {account?.is_creator && <BadgeCheck className="w-3.5 h-3.5 text-primary"/>}
+          {account?.flair && <span title="Streak reward">{account.flair}</span>}
+          {!!streak?.current && streak.current > 1 && (
+            <span className="hidden sm:inline-flex items-center gap-0.5 text-[11px] text-muted-foreground" title={`${streak.current}-day streak`}>
+              🔥{streak.current}
+            </span>
+          )}
+          {account?.is_moderator && !account?.is_creator && <span>🛡️</span>}
+          {!account?.is_creator && (account?.strikes ?? 0) > 0 && (
+            <span className="ml-1 px-1.5 py-0.5 rounded bg-destructive/20 text-destructive text-[10px] font-semibold">
+              {account?.strikes}/3 strikes
+            </span>
+          )}
+        </div>
+        <div className="sv-topbar-actions ml-auto flex items-center gap-0.5 sm:gap-1.5 overflow-x-auto shrink-0">
+          {showAnnouncementIcon && (
+            <div className="relative">
+              <Button
+                variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Announcements"
+                onClick={() => { setAnnouncementOpen(true); markAnnouncementSeen(); }}
+              >
+                <Megaphone className="w-5 h-5"/>
+              </Button>
+              {announcementUnread && <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-primary animate-pulse" />}
+            </div>
+          )}
+          {room && (
+            <div className="text-xs px-2 py-1 rounded-full bg-secondary text-secondary-foreground mr-1">
+              {room === "vent" ? "🕯️" : room === "mod" ? "🛡️" : room === "chat" ? "💬" : activeCustomRoom?.emoji ?? "💬"} {room === "mod" ? "mod chat" : activeCustomRoom?.name ?? room}
+            </div>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Switch room"><AppWindow className="w-5 h-5"/></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => onSwitchRoom("chat")}>💬 chat <span className="ml-auto text-xs text-muted-foreground">{counts.chat}</span></DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onSwitchRoom("vent")}>🕯️ vent <span className="ml-auto text-xs text-muted-foreground">{counts.vent}</span></DropdownMenuItem>
+              {customRooms.map((r) => (
+                <DropdownMenuItem key={r.slug} onClick={() => onSwitchRoom(r.slug)}>{r.emoji} {r.name}</DropdownMenuItem>
+              ))}
+              {isMod && <DropdownMenuItem onClick={() => onSwitchRoom("mod")}>🛡️ mod chat</DropdownMenuItem>}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button variant="ghost" size="icon" onClick={onPartners} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Partners"><Handshake className="w-5 h-5"/></Button>
+          <Button variant="ghost" size="icon" onClick={onGames} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Games"><Gamepad2 className="w-5 h-5"/></Button>
+          <Button variant="ghost" size="icon" onClick={onDiary} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Diary"><BookOpen className="w-5 h-5"/></Button>
+          {siteConfig.kindnessWallVisible && (
+            <Button variant="ghost" size="icon" onClick={onKindness} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Kindness Wall"><HeartHandshake className="w-5 h-5"/></Button>
+          )}
+          <Button variant="ghost" size="icon" onClick={onQuiet} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Quiet space"><Leaf className="w-5 h-5"/></Button>
+          {dmsVisible && (
+            <div className="relative">
+              <Button variant="ghost" size="icon" onClick={onDMs} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Messages"><MessageSquare className="w-5 h-5"/></Button>
+              {unread > 0 && <span className="absolute top-1 right-1 text-[10px] bg-primary text-primary-foreground rounded-full min-w-4 h-4 grid place-items-center px-1">+{unread}</span>}
+            </div>
+          )}
+          <div className="relative">
+            <Button variant="ghost" size="icon" onClick={onSettings} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Settings"><Settings className="w-5 h-5"/></Button>
+            {modBadge > 0 && (
+              <span className="absolute top-1 right-1 text-[10px] bg-destructive text-destructive-foreground rounded-full min-w-4 h-4 grid place-items-center px-1 font-semibold">
+                +{modBadge}
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+      <AnnouncementsPanel open={announcementOpen} onOpenChange={setAnnouncementOpen}/>
+    </div>
+  );
+}

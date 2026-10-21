@@ -1,0 +1,11 @@
+# Sidethoughts
+
+> Sidethoughts is a free, anonymous hangout — chat, vent, play games, and keep a private journal. No sign-up, no email, just show up and do whatever fits your mood.
+
+Sidethoughts gives visitors an anonymous account code instantly. Members can chat casually, vent in a quieter room, react to messages, reply to them, play built-in games solo or with friends, keep a fully private diary, and send friend requests before direct messaging. A moderation team enforces community guidelines, and crisis helpline information is always available in-app for anyone who needs it.
+
+## Pages
+
+- [Sidethoughts home](/): Anonymous vent and chat rooms, games, a private diary, community guidelines, helplines, and account settings.
+- [About](/about): Why Sidethoughts was built.
+- [Safety](/safety): How moderation and account safety actually work.
