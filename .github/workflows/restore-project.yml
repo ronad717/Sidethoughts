@@ -1,0 +1,39 @@
+name: Restore project files from ZIP
+
+on:
+  push:
+    paths:
+      - "sidethoughts-updated.zip"
+      - ".github/workflows/restore-project.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  restore:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Verify archive and restore project files
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f sidethoughts-updated.zip
+          unzip -t sidethoughts-updated.zip
+          mkdir -p /tmp/sidethoughts-restore
+          unzip -o sidethoughts-updated.zip -d /tmp/sidethoughts-restore -x '.env' '*/.env'
+          rsync -a --exclude='.env' /tmp/sidethoughts-restore/ ./
+          # Keep the uploaded archive out of the source commit; preserve existing files not in the archive.
+          git add -A
+          git reset -- '*.zip' || true
+          if git diff --cached --quiet; then
+            echo "No project changes to commit."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Restore complete SideThoughts project structure"
+          git push
