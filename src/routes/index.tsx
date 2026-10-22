@@ -25,7 +25,7 @@ import { defaultSiteConfig, loadSiteConfig, useAnnouncementStatus } from "@/lib/
 import { useCustomRooms } from "@/lib/customRooms";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { AppWindow, Settings, MessageSquare, BadgeCheck, Leaf, Handshake, Gamepad2, Megaphone, BookOpen, HeartHandshake } from "lucide-react";
+import { AppWindow, Settings, MessageSquare, BadgeCheck, Leaf, Handshake, Gamepad2, Megaphone, BookOpen, Sparkles, Ellipsis } from "lucide-react";
 import { AnnouncementsPanel } from "@/components/AnnouncementsPanel";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
@@ -298,13 +298,20 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
               {isMod && <DropdownMenuItem onClick={() => onSwitchRoom("mod")}>🛡️ mod chat</DropdownMenuItem>}
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button variant="ghost" size="icon" onClick={onPartners} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Partners"><Handshake className="w-5 h-5"/></Button>
-          <Button variant="ghost" size="icon" onClick={onGames} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Games"><Gamepad2 className="w-5 h-5"/></Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="More" title="More"><Ellipsis className="w-5 h-5"/></Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={onPartners}><Handshake className="w-4 h-4 mr-2"/>Partners</DropdownMenuItem>
+              <DropdownMenuItem onClick={onGames}><Gamepad2 className="w-4 h-4 mr-2"/>Games</DropdownMenuItem>
+              <DropdownMenuItem onClick={onQuiet}><Leaf className="w-4 h-4 mr-2"/>Quiet Corner</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="ghost" size="icon" onClick={onDiary} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Diary"><BookOpen className="w-5 h-5"/></Button>
           {siteConfig.kindnessWallVisible && (
-            <Button variant="ghost" size="icon" onClick={onKindness} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Kindness Wall"><HeartHandshake className="w-5 h-5"/></Button>
+            <Button variant="ghost" size="icon" onClick={onKindness} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Kindness Wall"><Sparkles className="w-5 h-5"/></Button>
           )}
-          <Button variant="ghost" size="icon" onClick={onQuiet} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Quiet space"><Leaf className="w-5 h-5"/></Button>
           {dmsVisible && (
             <div className="relative">
               <Button variant="ghost" size="icon" onClick={onDMs} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Messages"><MessageSquare className="w-5 h-5"/></Button>
