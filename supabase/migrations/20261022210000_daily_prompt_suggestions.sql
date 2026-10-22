@@ -115,6 +115,8 @@ begin
   end if;
 
   if _decision = 'approved' then
+    -- Serialize approvals so two reviewers cannot allocate the same prompt index.
+    perform pg_advisory_xact_lock(hashtext('daily_prompt_suggestion_approval'));
     -- The original local prompt list has 118 entries (indexes 0 through 117).
     -- Keep all approved additions append-only so existing private answers never shift.
     select greatest(117, coalesce(max(existing.prompt_index), 117)) + 1
