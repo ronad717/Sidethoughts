@@ -44,6 +44,7 @@ function Index() {
   const [gamesOpen, setGamesOpen] = useState(false);
   const [kindnessOpen, setKindnessOpen] = useState(false);
   const [partnersOpen, setPartnersOpen] = useState(false);
+  const [journalTab, setJournalTab] = useState(() => typeof window !== "undefined" && window.location.hash === "#journal");
   const [unread, setUnread] = useState(0);
   const [counts, setCounts] = useState({ vent: 0, chat: 0 });
   const [modBadge, setModBadge] = useState(0);
@@ -51,7 +52,13 @@ function Index() {
   const prevUnread = useRef(0);
 
   const isMod = !!(account?.is_creator || account?.is_moderator);
-  const openJournal = () => { window.open("/journal", "_blank", "noopener,noreferrer"); };
+  const openJournal = () => { window.open("/#journal", "_blank", "noopener,noreferrer"); };
+
+  useEffect(() => {
+    const syncJournalHash = () => setJournalTab(window.location.hash === "#journal");
+    window.addEventListener("hashchange", syncJournalHash);
+    return () => window.removeEventListener("hashchange", syncJournalHash);
+  }, []);
 
   useEffect(() => { primeAudio(); }, []);
 
@@ -159,6 +166,18 @@ function Index() {
   if (!welcomeSeen) return <Welcome/>;
   if (!ageConfirmed) return <AgeGate/>;
   if (!guidelinesAccepted) return <Guidelines/>;
+  // Use the root app shell with a URL fragment for the separate journal tab. The fragment
+  // keeps the same cached app URL, so opening the journal still works when the device is offline.
+  if (journalTab) {
+    return (
+      <div className="h-dvh overflow-hidden flex flex-col bg-background">
+        <DiaryFullScreen onBack={() => { window.location.hash = ""; setJournalTab(false); }}/>
+        <Suspense fallback={null}>
+          <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen}/>
+        </Suspense>
+      </div>
+    );
+  }
   if (!currentRoom) return (
     <>
       <RoomPicker onPick={setCurrentRoom} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}/>
