@@ -19,6 +19,7 @@ const GamesPanel = lazy(() => import("@/components/GamesPanel").then((m) => ({ d
 const DiaryFullScreen = lazy(() => import("@/components/DiaryPanel").then((m) => ({ default: m.DiaryFullScreen })));
 const KindnessWall = lazy(() => import("@/components/KindnessWall").then((m) => ({ default: m.KindnessWall })));
 const PartnersPanel = lazy(() => import("@/components/PartnersPanel").then((m) => ({ default: m.PartnersPanel })));
+const PostsRoom = lazy(() => import("@/components/PostsRoom").then((m) => ({ default: m.PostsRoom })));
 import { useSession } from "@/lib/session";
 import { defaultSiteConfig, loadSiteConfig, useAnnouncementStatus } from "@/lib/site-config";
 import { useCustomRooms } from "@/lib/customRooms";
@@ -195,7 +196,9 @@ function Index() {
         onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={() => setCurrentRoom("diary")} onKindness={() => setKindnessOpen(true)}
       />
       <div className="flex-1 flex flex-col min-h-0 max-w-4xl w-full mx-auto">
-        <ChatRoom room={currentRoom} customRoomInfo={activeCustomRoom}/>
+        <Suspense fallback={<div className="grid flex-1 place-items-center text-sm text-muted-foreground">Loading posts…</div>}>
+          {currentRoom === "posts" ? <PostsRoom onBack={() => setCurrentRoom(null)} /> : <ChatRoom room={currentRoom} customRoomInfo={activeCustomRoom}/>}
+        </Suspense>
       </div>
       <Suspense fallback={null}>
         <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen}/>
@@ -278,7 +281,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
           )}
           {room && (
             <div className="text-xs px-2 py-1 rounded-full bg-secondary text-secondary-foreground mr-1">
-              {room === "vent" ? "🕯️" : room === "mod" ? "🛡️" : room === "chat" ? "💬" : activeCustomRoom?.emoji ?? "💬"} {room === "mod" ? "mod chat" : activeCustomRoom?.name ?? room}
+              {room === "vent" ? "🕯️" : room === "mod" ? "🛡️" : room === "chat" ? "💬" : room === "posts" ? "📝" : activeCustomRoom?.emoji ?? "💬"} {room === "mod" ? "mod chat" : room === "posts" ? "posts" : activeCustomRoom?.name ?? room}
             </div>
           )}
           <DropdownMenu>
@@ -288,6 +291,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => onSwitchRoom("chat")}>💬 chat <span className="ml-auto text-xs text-muted-foreground">{counts.chat}</span></DropdownMenuItem>
               <DropdownMenuItem onClick={() => onSwitchRoom("vent")}>🌧️ vent <span className="ml-auto text-xs text-muted-foreground">{counts.vent}</span></DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onSwitchRoom("posts")}>📝 posts</DropdownMenuItem>
               {customRooms.map((r) => (
                 <DropdownMenuItem key={r.slug} onClick={() => onSwitchRoom(r.slug)}>{r.emoji} {r.name}</DropdownMenuItem>
               ))}
