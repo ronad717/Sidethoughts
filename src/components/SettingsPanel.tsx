@@ -17,7 +17,7 @@ import { AdAgentTab } from "@/components/AdAgentTab";
 import { WebsiteAgentTab } from "@/components/WebsiteAgentTab";
 import { SoundSettings } from "@/components/SoundSettings";
 import { askHelp } from "@/lib/help.functions";
-import { Copy, Sun, Moon, LogIn, LogOut, BadgeCheck, ChevronRight, ChevronLeft, User, Ban, KeyRound, MessageSquareWarning, ShieldAlert, Flag, Inbox, Search, PencilLine, BookOpen, LifeBuoy, Users, UserCheck, HelpCircle, BarChart3, Bell, Sparkles, Trash2, Flame, UserPlus, Info, Trophy, ToggleLeft, Hash, PartyPopper } from "lucide-react";
+import { Copy, Sun, Moon, LogIn, LogOut, BadgeCheck, ChevronRight, ChevronLeft, User, Ban, KeyRound, MessageSquareWarning, ShieldAlert, Flag, Inbox, Search, PencilLine, BookOpen, LifeBuoy, Users, UserCheck, HelpCircle, BarChart3, Bell, Sparkles, Trash2, Flame, UserPlus, Info, Trophy, ToggleLeft, Hash, PartyPopper, Check, X } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -26,7 +26,7 @@ import {
 type SectionId =
   | "profile" | "blocked" | "theme" | "account" | "feedback" | "streaks"
   | "guidelines" | "helpline" | "modteam" | "friends" | "modinbox"
-  | "appeals" | "mod" | "reports" | "cfeedback" | "userban" | "edit" | "help"
+  | "appeals" | "mod" | "reports" | "cfeedback" | "userban" | "edit" | "help" | "prompts"
   | "sounds" | "analytics" | "adagent" | "siteagent" | "about" | "featuretoggles" | "rooms" | "holidays" | "achievements" | "timecapsule";
 
 interface SectionDef { id: SectionId; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number; }
@@ -92,6 +92,7 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
     { id: "account", label: "Account", icon: KeyRound },
     { id: "modteam", label: "Moderation team", icon: Users },
     ...((isCreator || isMod) ? [{ id: "modinbox" as SectionId, label: "Mod team inbox", icon: MessageSquareWarning, badge: modInboxNew }] : []),
+    ...((isCreator || isMod) ? [{ id: "prompts" as SectionId, label: "Daily prompt suggestions", icon: BookOpen }] : []),
     { id: "guidelines", label: "Community guidelines", icon: BookOpen },
     { id: "about", label: "About Sidethoughts", icon: Info },
     { id: "help", label: "Help", icon: HelpCircle },
@@ -173,6 +174,7 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
           )}
           {section === "modteam" && <ModTeamTab/>}
           {section === "modinbox" && (isCreator || isMod) && <ModInboxTab/>}
+          {section === "prompts" && (isCreator || isMod) && <DailyPromptSuggestionsTab/>}
           {section === "guidelines" && <GuidelinesTab/>}
           {section === "about" && <AboutTab/>}
           {section === "achievements" && <AchievementsTab/>}
@@ -837,6 +839,59 @@ function CreatorFeedbackTab() {
         <div key={r.id} className="p-3 border border-border rounded-md">
           <div className="text-xs text-muted-foreground">{r.username ?? "?"} · {new Date(r.created_at).toLocaleString()}</div>
           <div className="text-sm mt-1">{r.content}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DailyPromptSuggestionsTab() {
+  const { account } = useSession();
+  const [rows, setRows] = useState<Array<{ id: string; username: string | null; content: string; created_at: string }>>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  async function load() {
+    if (!account) { setLoading(false); return; }
+    const { data, error } = await (supabase as any).rpc("list_daily_prompt_suggestions", { _caller_code: account.account_number });
+    if (error) { toast.error(error.message || "Couldn't load daily prompt suggestions."); setLoading(false); return; }
+    setRows((data as typeof rows) ?? []);
+    setLoading(false);
+  }
+
+  useEffect(() => { void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [account?.account_number]);
+
+  async function review(id: string, decision: "approved" | "denied") {
+    if (!account || busyId) return;
+    setBusyId(id);
+    const { error } = await (supabase as any).rpc("review_daily_prompt_suggestion", {
+      _caller_code: account.account_number,
+      _suggestion_id: id,
+      _decision: decision,
+    });
+    setBusyId(null);
+    if (error) { toast.error(error.message || "Couldn't review this suggestion."); return; }
+    toast.success(decision === "approved" ? "Prompt approved and added to Daily Prompts. The author has been notified." : "Prompt suggestion denied.");
+    await load();
+  }
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">Suggestions are private to the moderation team and creator until reviewed. Approving one adds it to everyone's Daily Prompts notebook.</p>
+      {loading && <div className="text-sm text-muted-foreground">Loading suggestions…</div>}
+      {!loading && rows.length === 0 && <div className="text-sm text-muted-foreground rounded-lg border border-border p-4">No pending daily prompt suggestions.</div>}
+      {rows.map((r) => (
+        <div key={r.id} className="rounded-lg border border-border p-3 space-y-3">
+          <div className="text-xs text-muted-foreground">{r.username ?? "Anonymous"} · {new Date(r.created_at).toLocaleString()}</div>
+          <p className="text-sm whitespace-pre-wrap">{r.content}</p>
+          <div className="flex gap-2">
+            <Button size="sm" disabled={!!busyId} onClick={() => void review(r.id, "approved")}>
+              <Check className="w-3.5 h-3.5 mr-1"/>Approve
+            </Button>
+            <Button size="sm" variant="outline" disabled={!!busyId} onClick={() => void review(r.id, "denied")}>
+              <X className="w-3.5 h-3.5 mr-1"/>Deny
+            </Button>
+          </div>
         </div>
       ))}
     </div>
