@@ -26,7 +26,7 @@ export function SoundSettings() {
         <div className="grid grid-cols-4 gap-2"><Button variant="outline" size="sm" onClick={() => change(volume - 10)}>-10</Button><Button variant="outline" size="sm" onClick={() => change(volume - 1)}>-1</Button><Button variant="outline" size="sm" onClick={() => change(volume + 1)}>+1</Button><Button variant="outline" size="sm" onClick={() => change(volume + 10)}>+10</Button></div>
         <div className="flex gap-2"><Button variant="secondary" className="flex-1" onClick={() => playSound("dm")}>🔊 Test sound</Button><Button variant="ghost" onClick={() => change(82)}>Reset</Button></div>
       </div>
-      <div className="text-sm text-muted-foreground space-y-1"><p className="text-foreground font-medium">You'll hear a sound for:</p><ul className="list-disc pl-5 space-y-0.5"><li>New direct messages</li><li>New friend requests</li>{isMod && <li>New user reports, mod messages, and ban appeals</li>}{account?.is_creator && <li>New feedback</li>}</ul></div>
+      <div className="text-sm text-muted-foreground space-y-1"><p className="text-foreground font-medium">You'll hear a sound for:</p><ul className="list-disc pl-5 space-y-0.5"><li>New direct messages</li><li>New friend requests</li><li>New feature polls</li>{isMod && <li>New user reports, mod messages, and ban appeals</li>}{account?.is_creator && <li>New feedback</li>}</ul></div>
     </div>
   );
 }
