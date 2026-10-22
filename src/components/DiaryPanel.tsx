@@ -502,6 +502,9 @@ function PromptsNotebook() {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const saveTimers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
   const [savedIdx, setSavedIdx] = useState<Record<number, boolean>>({});
+  const [approvedPrompts, setApprovedPrompts] = useState<Array<{ prompt_index: number; content: string }>>([]);
+  const [suggestion, setSuggestion] = useState("");
+  const [submittingSuggestion, setSubmittingSuggestion] = useState(false);
 
   useEffect(() => {
     if (!account) return;
@@ -511,7 +514,30 @@ function PromptsNotebook() {
       rows.forEach((r) => { map[r.prompt_index] = r.answer; });
       setAnswers(map);
     });
+    void (supabase as any).rpc("list_approved_daily_prompts", { _caller_code: account.account_number }).then(({ data, error }: { data: Array<{ prompt_index: number; content: string }> | null; error: unknown }) => {
+      if (!error && Array.isArray(data)) setApprovedPrompts(data);
+    });
   }, [account?.account_number]);
+
+  const promptItems = [
+    ...DIARY_PROMPTS.map((content, prompt_index) => ({ content, prompt_index })),
+    ...approvedPrompts.map((prompt) => ({ content: prompt.content, prompt_index: prompt.prompt_index })),
+  ].sort((a, b) => a.prompt_index - b.prompt_index);
+
+  async function submitSuggestion() {
+    const content = suggestion.trim();
+    if (!account) { toast.error("Please sign in to suggest a daily prompt."); return; }
+    if (content.length < 3 || content.length > 250) { toast.error("Your suggestion must be between 3 and 250 characters."); return; }
+    setSubmittingSuggestion(true);
+    const { error } = await (supabase as any).rpc("submit_daily_prompt_suggestion", {
+      _caller_code: account.account_number,
+      _content: content,
+    });
+    setSubmittingSuggestion(false);
+    if (error) { toast.error(error.message || "Couldn't send your suggestion."); return; }
+    setSuggestion("");
+    toast.success("Suggestion sent to the moderation team and creator for review.");
+  }
 
   function onChange(i: number, value: string) {
     setAnswers((prev) => ({ ...prev, [i]: value }));
@@ -530,7 +556,7 @@ function PromptsNotebook() {
         <span>A separate private notebook, just for these. No one else can see your answers.</span>
       </div>
       <div className="space-y-2">
-        {DIARY_PROMPTS.map((p, i) => (
+        {promptItems.map(({ content: p, prompt_index: i }) => (
           <div key={i} className="rounded-lg border border-border overflow-hidden">
             <button
               type="button"
@@ -562,6 +588,25 @@ function PromptsNotebook() {
             )}
           </div>
         ))}
+      </div>
+      <div className="rounded-xl border border-border p-4 space-y-3">
+        <div>
+          <h3 className="text-sm font-semibold">Suggest a daily prompt</h3>
+          <p className="text-xs text-muted-foreground mt-1">Have an idea for a question? Send it to the moderation team and creator. It will only be added if approved.</p>
+        </div>
+        <Textarea
+          value={suggestion}
+          onChange={(e) => setSuggestion(e.target.value.slice(0, 250))}
+          placeholder="Write a thoughtful daily prompt..."
+          rows={3}
+          maxLength={250}
+        />
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-xs text-muted-foreground">{suggestion.length}/250</span>
+          <Button size="sm" onClick={() => void submitSuggestion()} disabled={submittingSuggestion || suggestion.trim().length < 3}>
+            {submittingSuggestion ? "Sending..." : "Send suggestion"}
+          </Button>
+        </div>
       </div>
     </div>
   );
