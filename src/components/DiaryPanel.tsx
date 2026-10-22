@@ -120,12 +120,12 @@ function ScribblePad({ initial, onSave, onCancel, onDelete }: { initial: string 
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-border p-2">
+    <div className="space-y-4 rounded-xl border border-border p-4 sm:p-5">
       <canvas
         ref={ref}
-        width={560}
-        height={240}
-        className="w-full rounded-md border border-border touch-none bg-white"
+        width={1000}
+        height={480}
+        className="w-full min-h-[260px] sm:min-h-[360px] lg:min-h-[420px] rounded-lg border border-border touch-none bg-white"
         onPointerDown={(e) => {
           drawing.current = true;
           const ctx = ref.current!.getContext("2d")!;
@@ -338,7 +338,7 @@ function DiaryBook() {
   const accent = entry.accentColor || "#f5efe4";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-5 sm:space-y-6">
       <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
         <Lock className="w-3.5 h-3.5 shrink-0"/>
         <span>Private — this page can never be seen by anyone else, not even the site's developer or moderators. It saves to this device too, so it still works offline.</span>
@@ -367,10 +367,10 @@ function DiaryBook() {
         ))}
       </div>
 
-      <div className="rounded-2xl bg-gradient-to-b from-[#7a5a3a] to-[#5c4128] p-2.5 sm:p-3 shadow-md">
+      <div className="rounded-2xl bg-gradient-to-b from-[#7a5a3a] to-[#5c4128] p-3 sm:p-4 lg:p-5 shadow-md">
         <div
           key={date}
-          className={`relative rounded-r-2xl rounded-l-md border border-[#e2d6bf] p-4 sm:p-5 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.35)] ${lastDirRef.current === "next" ? "sv-page-in-next" : "sv-page-in-prev"}`}
+          className={`relative rounded-r-2xl rounded-l-md border border-[#e2d6bf] p-5 sm:p-8 lg:p-10 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.35)] ${lastDirRef.current === "next" ? "sv-page-in-next" : "sv-page-in-prev"}`}
           style={{
             background: `linear-gradient(90deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.06) 3px, transparent 3px), ${accent}`,
             backgroundBlendMode: "multiply, normal",
@@ -387,8 +387,8 @@ function DiaryBook() {
             value={entry.content}
             onChange={(e) => scheduleSave({ ...entry, content: e.target.value })}
             placeholder="Write whatever you need to today... no one else will ever read this."
-            rows={8}
-            className="bg-transparent border-none focus-visible:ring-0 resize-none text-[15px] leading-relaxed shadow-none placeholder:text-black/40" style={{ color: entry.textColor || DEFAULT_INK }}
+            rows={14}
+            className="min-h-[360px] sm:min-h-[460px] lg:min-h-[560px] bg-transparent border-none focus-visible:ring-0 resize-y text-base sm:text-[17px] leading-8 shadow-none placeholder:text-black/40" style={{ color: entry.textColor || DEFAULT_INK }}
           />
           {entry.stickers.some((id) => STAMP_IDS.includes(id)) && (
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -401,7 +401,7 @@ function DiaryBook() {
             <div className="mt-2 flex gap-2 flex-wrap">
               {entry.scribbles.map((s, i) => (
                 <button key={i} type="button" onClick={() => { setScribbleIndex(i); setShowScribble(true); }} className="relative rounded-lg border border-border/60 overflow-hidden hover:border-primary">
-                  <img src={s} alt={`Scribble page ${i + 1}`} className="h-20 w-20 object-cover bg-white"/>
+                  <img src={s} alt={`Scribble page ${i + 1}`} className="h-24 w-24 sm:h-28 sm:w-28 object-cover bg-white"/>
                   <span className="absolute bottom-0.5 right-0.5 text-[9px] bg-black/50 text-white rounded px-1">{i + 1}</span>
                 </button>
               ))}
@@ -639,23 +639,23 @@ function TimeCapsuleNotebook() {
 // the diary feels like its own real space rather than a modal dialog stacked on top of the app.
 export function DiaryFullScreen({ onBack }: { onBack: () => void }) {
   return (
-    <div className="flex-1 flex flex-col min-h-0 max-w-2xl w-full mx-auto">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2.5 sm:px-4">
+    <div className="flex-1 flex flex-col min-h-0 max-w-6xl w-full mx-auto">
+      <div className="flex items-center gap-3 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back" className="shrink-0">
           <ArrowLeft className="w-5 h-5"/>
         </Button>
-        <span className="text-lg font-medium flex items-center gap-2">📔 Diary</span>
+        <span className="text-xl sm:text-2xl font-medium flex items-center gap-2">📔 Diary</span>
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3 sm:px-4">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         <Tabs defaultValue="diary">
           <TabsList className="w-full">
             <TabsTrigger value="diary" className="flex-1">Diary</TabsTrigger>
             <TabsTrigger value="prompts" className="flex-1">Daily prompts</TabsTrigger>
             <TabsTrigger value="capsule" className="flex-1">Time capsule</TabsTrigger>
           </TabsList>
-          <TabsContent value="diary"><DiaryBook/></TabsContent>
-          <TabsContent value="prompts"><PromptsNotebook/></TabsContent>
-          <TabsContent value="capsule"><TimeCapsuleNotebook/></TabsContent>
+          <TabsContent value="diary" className="mt-5 sm:mt-6"><DiaryBook/></TabsContent>
+          <TabsContent value="prompts" className="mt-5 sm:mt-6"><PromptsNotebook/></TabsContent>
+          <TabsContent value="capsule" className="mt-5 sm:mt-6"><TimeCapsuleNotebook/></TabsContent>
         </Tabs>
       </div>
     </div>
