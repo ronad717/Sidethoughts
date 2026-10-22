@@ -102,6 +102,7 @@ function Index() {
         _caller_code: account!.account_number,
       });
       if (!alive || error || !Array.isArray(data)) return;
+      if (data.length > 0) playSound("alert");
     }
 
     void checkTimeCapsules();
@@ -207,7 +208,10 @@ function Index() {
       const allIds = new Set(rows.map((n) => n.id));
       const unreadRows = rows.filter((n) => !n.read);
       if (knownNotificationIds.current) {
-        const hasNew = unreadRows.some((n) => !knownNotificationIds.current!.has(n.id));
+        const hasNew = unreadRows.some((n) =>
+          !knownNotificationIds.current!.has(n.id) &&
+          !n.content.startsWith("📬 A time capsule note you wrote to yourself just arrived.")
+        );
         if (hasNew) playSound("alert");
       }
       knownNotificationIds.current = allIds;
