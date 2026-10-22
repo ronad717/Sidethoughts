@@ -628,27 +628,39 @@ function TimeCapsuleNotebook() {
   const [when, setWhen] = useState("30"); // days
   const [busy, setBusy] = useState(false);
 
+  const [customTime, setCustomTime] = useState({ years: 0, days: 1, hours: 0, minutes: 0, seconds: 0 });
+  const customSeconds = customTime.years * 365 * 86400 + customTime.days * 86400 + customTime.hours * 3600 + customTime.minutes * 60 + customTime.seconds;
+  const customTimeValid = customSeconds >= 86400 && customSeconds <= 100 * 365 * 86400;
+
   async function load() {
     if (!account) return;
-    // Opportunistically checks for and delivers any capsules that just became due.
-    const delivered = await supabase.rpc("check_time_capsules", { _caller_code: account.account_number });
-    const justIn = (delivered.data as { id: string; content: string; created_at: string }[]) ?? [];
-    if (justIn.length > 0) toast.success(`📬 A time capsule just arrived! Scroll down to read it.`);
+    // Delivery is checked in the app shell, so the alert also works outside the Diary tab.
     const { data } = await supabase.rpc("list_my_time_capsules", { _caller_code: account.account_number });
     setCapsules((data as typeof capsules) ?? []);
   }
-  useEffect(() => { void load(); }, [account?.account_number]);
+  useEffect(() => {
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 10000);
+    return () => window.clearInterval(timer);
+  }, [account?.account_number]);
 
   async function send() {
     if (!account || !draft.trim() || busy) return;
+    const durationSeconds = when === "custom" ? customSeconds : Number(when) * 86400;
+    if (durationSeconds < 86400 || durationSeconds > 100 * 365 * 86400) {
+      toast.error("Choose a duration between 1 day and 100 years.");
+      return;
+    }
     setBusy(true);
-    const deliverAt = new Date();
-    deliverAt.setDate(deliverAt.getDate() + Number(when));
+    const deliverAt = new Date(Date.now() + durationSeconds * 1000);
     const { error } = await supabase.rpc("create_time_capsule", { _caller_code: account.account_number, _content: draft.trim(), _deliver_at: deliverAt.toISOString() });
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     setDraft("");
-    toast.success(`Sealed! It'll arrive in ${when} days.`);
+    const durationLabel = when === "custom"
+      ? [customTime.years && `${customTime.years} year${customTime.years === 1 ? "" : "s"}`, customTime.days && `${customTime.days} day${customTime.days === 1 ? "" : "s"}`, customTime.hours && `${customTime.hours} hour${customTime.hours === 1 ? "" : "s"}`, customTime.minutes && `${customTime.minutes} minute${customTime.minutes === 1 ? "" : "s"}`, customTime.seconds && `${customTime.seconds} second${customTime.seconds === 1 ? "" : "s"}`].filter(Boolean).join(", ")
+      : when === "7" ? "1 week" : when === "30" ? "1 month" : when === "90" ? "3 months" : when === "180" ? "6 months" : "1 year";
+    toast.success(`Sealed! It'll arrive in ${durationLabel}.`);
     void load();
   }
 
@@ -660,17 +672,50 @@ function TimeCapsuleNotebook() {
       </div>
       <div className="space-y-2 rounded-lg border border-border p-3">
         <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={4} maxLength={3000} placeholder="Dear future me..."/>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Deliver in</span>
-          <select value={when} onChange={(e) => setWhen(e.target.value)} className="text-sm rounded-md border border-border bg-background px-2 py-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="capsule-when" className="text-xs text-muted-foreground">Deliver in</label>
+          <select id="capsule-when" value={when} onChange={(e) => setWhen(e.target.value)} className="text-sm rounded-md border border-border bg-background px-2 py-1">
             <option value="7">1 week</option>
             <option value="30">1 month</option>
             <option value="90">3 months</option>
             <option value="180">6 months</option>
             <option value="365">1 year</option>
+            <option value="custom">Custom time</option>
           </select>
-          <Button size="sm" className="ml-auto" disabled={!draft.trim() || busy} onClick={send}>Seal it</Button>
+          <Button size="sm" className="ml-auto" disabled={!draft.trim() || busy || (when === "custom" && !customTimeValid)} onClick={send}>Seal it</Button>
         </div>
+        {when === "custom" && (
+          <div className="space-y-2 pt-2">
+            <p className="text-xs text-muted-foreground">Choose 1 day up to 100 years. A year is counted as 365 days for custom durations.</p>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              {([
+                { key: "years", label: "Years", max: 100 },
+                { key: "days", label: "Days", max: 364 },
+                { key: "hours", label: "Hours", max: 23 },
+                { key: "minutes", label: "Minutes", max: 59 },
+                { key: "seconds", label: "Seconds", max: 59 },
+              ] as const).map(({ key, label, max }) => (
+                <label key={key} className="flex flex-col gap-1 text-xs text-muted-foreground">
+                  {label}
+                  <input
+                    type="number"
+                    min={0}
+                    max={max}
+                    step={1}
+                    inputMode="numeric"
+                    value={customTime[key]}
+                    onChange={(e) => {
+                      const raw = Number(e.target.value);
+                      setCustomTime((prev) => ({ ...prev, [key]: Math.max(0, Math.min(max, Number.isFinite(raw) ? Math.floor(raw) : 0)) }));
+                    }}
+                    className="w-full rounded-md border border-border bg-background px-2 py-2 text-sm text-foreground"
+                  />
+                </label>
+              ))}
+            </div>
+            {!customTimeValid && <p className="text-xs text-destructive">The duration must be at least 1 day and no more than 100 years.</p>}
+          </div>
+        )}
       </div>
       <div className="space-y-2">
         {capsules.length === 0 && <p className="text-sm text-muted-foreground text-center py-6">No time capsules yet.</p>}
