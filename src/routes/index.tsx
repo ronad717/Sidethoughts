@@ -20,6 +20,7 @@ const DiaryFullScreen = lazy(() => import("@/components/DiaryPanel").then((m) =>
 const KindnessWall = lazy(() => import("@/components/KindnessWall").then((m) => ({ default: m.KindnessWall })));
 const PartnersPanel = lazy(() => import("@/components/PartnersPanel").then((m) => ({ default: m.PartnersPanel })));
 const PostsRoom = lazy(() => import("@/components/PostsRoom").then((m) => ({ default: m.PostsRoom })));
+const FeaturePollsRoom = lazy(() => import("@/components/FeaturePollsRoom").then((m) => ({ default: m.FeaturePollsRoom })));
 import { useSession } from "@/lib/session";
 import { defaultSiteConfig, loadSiteConfig, useAnnouncementStatus } from "@/lib/site-config";
 import { useCustomRooms } from "@/lib/customRooms";
@@ -301,7 +302,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
           )}
           {room && (
             <div className="text-xs px-2 py-1 rounded-full bg-secondary text-secondary-foreground mr-1">
-              {room === "vent" ? "🕯️" : room === "mod" ? "🛡️" : room === "chat" ? "💬" : room === "posts" ? "📝" : activeCustomRoom?.emoji ?? "💬"} {room === "mod" ? "mod chat" : room === "posts" ? "posts" : activeCustomRoom?.name ?? room}
+              {room === "vent" ? "🕯️" : room === "mod" ? "🛡️" : room === "chat" ? "💬" : room === "posts" ? "📝" : room === "feature-polls" ? "🗳️" : activeCustomRoom?.emoji ?? "💬"} {room === "mod" ? "mod chat" : room === "posts" ? "posts" : room === "feature-polls" ? "feature polls" : activeCustomRoom?.name ?? room}
             </div>
           )}
           <DropdownMenu>
@@ -312,6 +313,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
               <DropdownMenuItem onClick={() => onSwitchRoom("chat")}>💬 chat <span className="ml-auto text-xs text-muted-foreground">{counts.chat}</span></DropdownMenuItem>
               <DropdownMenuItem onClick={() => onSwitchRoom("vent")}>🌧️ vent <span className="ml-auto text-xs text-muted-foreground">{counts.vent}</span></DropdownMenuItem>
               <DropdownMenuItem onClick={() => onSwitchRoom("posts")}>📝 posts</DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onSwitchRoom("feature-polls")}>🗳️ feature polls</DropdownMenuItem>
               <DropdownMenuItem onClick={onDiary}><BookOpen className="w-4 h-4 mr-2"/>Journal</DropdownMenuItem>
               {customRooms.map((r) => (
                 <DropdownMenuItem key={r.slug} onClick={() => onSwitchRoom(r.slug)}>{r.emoji} {r.name}</DropdownMenuItem>
