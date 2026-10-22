@@ -63,6 +63,31 @@ function Index() {
 
   useEffect(() => { primeAudio(); }, []);
 
+  // Watch Feature Polls in the background so people hear an alert even when they're
+  // in another room. The first successful load establishes a baseline and stays silent.
+  useEffect(() => {
+    if (!account?.account_number) return;
+    let alive = true;
+    let knownPollIds: Set<string> | null = null;
+
+    async function checkForNewPolls() {
+      const { data, error } = await supabase.rpc("list_feature_polls", {
+        _caller_code: account!.account_number,
+      });
+      if (!alive || error || !Array.isArray(data)) return;
+
+      const currentIds = new Set((data as Array<{ id: string }>).map((poll) => poll.id));
+      if (knownPollIds && [...currentIds].some((id) => !knownPollIds!.has(id))) {
+        playSound("alert");
+      }
+      knownPollIds = currentIds;
+    }
+
+    void checkForNewPolls();
+    const timer = window.setInterval(() => { void checkForNewPolls(); }, 15000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [account?.account_number]);
+
   // Gentle break reminder after 2 continuous hours in this tab — not nagging, dismissible,
   // and it resets its own timer once shown so it won't repeat every few minutes after.
   useEffect(() => {
