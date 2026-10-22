@@ -219,6 +219,15 @@ function DiaryBook() {
   // an older server copy once you're back online.
   useEffect(() => {
     if (!accountId) return;
+    // If a page was first written during a fully offline visit, migrate its temporary local
+    // key to the real account ID once the account becomes available again.
+    if (account && offlineAccountNumber) {
+      const offlineCopy = loadLocal(`offline:${offlineAccountNumber}`, date);
+      const accountCopy = loadLocal(account.id, date);
+      if (offlineCopy && (!accountCopy || new Date(offlineCopy.updatedAt) > new Date(accountCopy.updatedAt))) {
+        saveLocal(account.id, date, offlineCopy);
+      }
+    }
     const local = loadLocal(accountId, date);
     if (local) setEntry(local); else setEntry(emptyEntry());
     if (!account || !navigator.onLine) return;
