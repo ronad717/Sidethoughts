@@ -218,7 +218,7 @@ function Index() {
       />
       <div className="flex-1 flex flex-col min-h-0 max-w-4xl w-full mx-auto">
         <Suspense fallback={<div className="grid flex-1 place-items-center text-sm text-muted-foreground">Loading posts…</div>}>
-          {currentRoom === "posts" ? <PostsRoom onBack={() => setCurrentRoom(null)} /> : <ChatRoom room={currentRoom} customRoomInfo={activeCustomRoom}/>}
+          {currentRoom === "posts" ? <PostsRoom onBack={() => setCurrentRoom(null)} /> : currentRoom === "feature-polls" ? <FeaturePollsRoom onBack={() => setCurrentRoom(null)} /> : <ChatRoom room={currentRoom} customRoomInfo={activeCustomRoom}/>}
         </Suspense>
       </div>
       <Suspense fallback={null}>
