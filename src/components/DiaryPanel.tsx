@@ -165,7 +165,20 @@ function ScribblePad({ initial, onSave, onCancel, onDelete }: { initial: string 
 
 function DiaryBook() {
   const { account, streak } = useSession();
+  const offlineAccountNumber = typeof window !== "undefined" ? localStorage.getItem("anon-account-number") : null;
+  const accountNumber = account?.account_number ?? offlineAccountNumber;
+  const accountId = account?.id ?? (offlineAccountNumber
+    ? (localStorage.getItem(`diary-local-account-id:${offlineAccountNumber}`) || `offline:${offlineAccountNumber}`)
+    : null);
   const longestStreak = streak?.longest ?? 0;
+
+  // Remember the stable local diary key while online so entries remain available if a later
+  // visit starts without a connection and the account RPC cannot complete.
+  useEffect(() => {
+    if (account && typeof window !== "undefined") {
+      localStorage.setItem(`diary-local-account-id:${account.account_number}`, account.id);
+    }
+  }, [account?.account_number, account?.id]);
   const [date, setDate] = useState(() => toISODate(new Date()));
   const [entry, setEntry] = useState<EntryData>(emptyEntry());
   const [showScribble, setShowScribble] = useState(false);
@@ -180,13 +193,21 @@ function DiaryBook() {
   const [savedAt, setSavedAt] = useState<Date | null>(null);
 
   useEffect(() => {
-    const on = () => setOnline(true), off = () => setOnline(false);
+    const on = () => {
+      setOnline(true);
+      // Offline edits are stored locally; retry syncing when the connection returns.
+      if (accountId && accountNumber) {
+        const latest = loadLocal(accountId, date);
+        if (latest) persist(latest);
+      }
+    };
+    const off = () => setOnline(false);
     window.addEventListener("online", on); window.addEventListener("offline", off);
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
-  }, []);
+  }, [accountId, accountNumber, date]);
 
   useEffect(() => {
-    if (!account) return;
+    if (!account || !navigator.onLine) return;
     void supabase.rpc("list_diary_dates", { _caller_code: account.account_number }).then(({ data }) => {
       const rows = (data as { entry_date: string; has_content: boolean }[]) ?? [];
       setRecentDates(rows.filter((r) => r.has_content).map((r) => r.entry_date).slice(0, 14));
@@ -197,25 +218,33 @@ function DiaryBook() {
   // whichever copy was updated more recently wins, so writing offline never gets clobbered by
   // an older server copy once you're back online.
   useEffect(() => {
-    if (!account) return;
-    const local = loadLocal(account.id, date);
+    if (!accountId) return;
+    const local = loadLocal(accountId, date);
     if (local) setEntry(local); else setEntry(emptyEntry());
+    if (!account || !navigator.onLine) return;
     void supabase.rpc("get_diary_entry", { _caller_code: account.account_number, _entry_date: date }).then(({ data }) => {
       const row = Array.isArray(data) && data.length > 0 ? data[0] as { content: string; stickers: string[]; scribbles: string[]; accent_color: string | null; mood: string | null; text_color?: string | null; updated_at: string } : null;
       if (!row) return;
       const remote: EntryData = { content: row.content, stickers: Array.isArray(row.stickers) ? row.stickers : [], scribbles: Array.isArray(row.scribbles) ? row.scribbles : [], accentColor: row.accent_color, mood: row.mood, textColor: row.text_color ?? null, updatedAt: row.updated_at };
-      const currentLocal = loadLocal(account.id, date);
+      const currentLocal = loadLocal(accountId, date);
       if (!currentLocal || new Date(remote.updatedAt) > new Date(currentLocal.updatedAt)) {
         setEntry(remote);
-        saveLocal(account.id, date, remote);
+        saveLocal(accountId, date, remote);
       }
     });
-  }, [account?.account_number, date]);
+  }, [account?.account_number, account?.id, accountId, date]);
 
   function persist(stamped: EntryData, announce = false) {
-    if (!account) return;
+    if (!accountNumber || !accountId || !navigator.onLine) {
+      if (announce) {
+        setDirty(false);
+        setSavedAt(new Date());
+        toast.success("Saved on this device. It will sync when you're back online.");
+      }
+      return;
+    }
     void supabase.rpc("save_diary_entry", {
-      _caller_code: account.account_number, _entry_date: date,
+      _caller_code: accountNumber, _entry_date: date,
       _content: stamped.content, _stickers: stamped.stickers as unknown as string,
       _scribbles: stamped.scribbles as unknown as string, _accent_color: stamped.accentColor as unknown as string,
       _mood: stamped.mood as unknown as string, _text_color: stamped.textColor as unknown as string,
@@ -231,20 +260,20 @@ function DiaryBook() {
   }
 
   function scheduleSave(next: EntryData) {
-    if (!account) return;
+    if (!accountId) return;
     const stamped = { ...next, updatedAt: new Date().toISOString() };
     setEntry(stamped);
     setDirty(true);
-    saveLocal(account.id, date, stamped);
+    saveLocal(accountId, date, stamped);
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => persist(stamped), 1200);
+    if (account && navigator.onLine) saveTimer.current = setTimeout(() => persist(stamped), 1200);
   }
 
   function saveNow() {
-    if (!account) return;
+    if (!accountId) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     const stamped = { ...entry, updatedAt: new Date().toISOString() };
-    saveLocal(account.id, date, stamped);
+    saveLocal(accountId, date, stamped);
     persist(stamped, true);
   }
 
@@ -254,7 +283,7 @@ function DiaryBook() {
   }
 
   useEffect(() => {
-    if (!account) return;
+    if (!account || !navigator.onLine) return;
     const since = new Date(); since.setDate(since.getDate() - 29);
     void supabase.rpc("list_mood_history", { _caller_code: account.account_number, _since: toISODate(since) }).then(({ data }) => {
       setMoodHistory((data as { entry_date: string; mood: string }[]) ?? []);
@@ -279,13 +308,15 @@ function DiaryBook() {
   }
 
   async function deleteEntry() {
-    if (!account) return;
+    if (!accountId) return;
     if (!window.confirm("Delete this page? This can't be undone.")) return;
-    localStorage.removeItem(localKey(account.id, date));
+    localStorage.removeItem(localKey(accountId, date));
     setEntry(emptyEntry());
-    await supabase.rpc("delete_diary_entry", { _caller_code: account.account_number, _entry_date: date });
-    setRecentDates((prev) => prev.filter((d) => d !== date));
-    toast.success("Page deleted.");
+    if (account && navigator.onLine) {
+      await supabase.rpc("delete_diary_entry", { _caller_code: accountNumber, _entry_date: date });
+      setRecentDates((prev) => prev.filter((d) => d !== date));
+    }
+    toast.success(account && navigator.onLine ? "Page deleted." : "Page deleted from this device.");
   }
 
   const isToday = date === toISODate(new Date());
