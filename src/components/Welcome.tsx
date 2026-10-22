@@ -40,7 +40,6 @@ export function Welcome() {
           Welcome to <span className="text-gradient">{config.brandName}</span>
         </h1>
         <p className="mt-5 text-lg md:text-xl text-muted-foreground">{config.tagline}</p>
-        {config.announcement && <div className="mt-4 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-foreground">{config.announcement}</div>}
         <div className="mt-8 flex flex-wrap justify-center gap-2 text-xs text-muted-foreground">
           {config.welcomeBadges.map(t => <span key={t} className="rounded-full border border-border bg-card px-3 py-1.5">{t}</span>)}
         </div>
