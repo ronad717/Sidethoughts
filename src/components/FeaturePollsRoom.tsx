@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Check, ClipboardList, Plus, RefreshCw, Send } from "lucide-react";
+import { ArrowLeft, Check, ClipboardList, Plus, RefreshCw, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
@@ -62,6 +62,21 @@ export function FeaturePollsRoom({ onBack }: { onBack: () => void }) {
     await loadPolls();
   }
 
+  async function deletePoll(poll: FeaturePoll) {
+    if (!account?.account_number || busy) return;
+    const confirmed = window.confirm(`Delete “${poll.title}”? This will permanently remove the poll and all its votes.`);
+    if (!confirmed) return;
+    setBusy(true);
+    const { error } = await (supabase as any).rpc("delete_feature_poll", {
+      _caller_code: account.account_number,
+      _poll_id: poll.id,
+    });
+    setBusy(false);
+    if (error) { toast.error(error.message || "Couldn't delete the poll."); return; }
+    toast.success("Feature poll deleted.");
+    await loadPolls();
+  }
+
   async function vote(poll: FeaturePoll, option: PollOption) {
     if (!account?.account_number || busy) return;
     setBusy(true);
@@ -116,7 +131,7 @@ export function FeaturePollsRoom({ onBack }: { onBack: () => void }) {
           ) : polls.map((poll) => {
             const total = totalVotes(poll);
             return <article key={poll.id} className="mb-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
-              <div className="mb-4 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-secondary text-xl">🗳️</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold text-foreground">SideThoughts creator</span><span className="text-xs text-muted-foreground">· {timeAgo(poll.created_at)}</span></div><h2 className="mt-2 text-lg font-semibold text-foreground">{poll.title}</h2><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{poll.description}</p></div></div>
+              <div className="mb-4 flex items-start gap-3"><div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-border bg-secondary text-xl">🗳️</div><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><span className="text-sm font-semibold text-foreground">SideThoughts creator</span><span className="text-xs text-muted-foreground">· {timeAgo(poll.created_at)}</span></div><h2 className="mt-2 text-lg font-semibold text-foreground">{poll.title}</h2><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6 text-muted-foreground">{poll.description}</p></div>{isCreator && <Button type="button" variant="ghost" size="icon" disabled={busy} onClick={() => void deletePoll(poll)} aria-label={`Delete poll: ${poll.title}`} title="Delete poll" className="shrink-0 text-destructive hover:text-destructive"><Trash2 className="h-4 w-4"/></Button>}</div>
               <div className="space-y-2">
                 {poll.options.map((option) => {
                   const count = Number(option.vote_count || 0);
