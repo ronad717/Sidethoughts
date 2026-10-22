@@ -73,12 +73,12 @@ BEGIN
   clean_description := btrim(COALESCE(_description, ''));
   IF char_length(clean_title) < 1 OR char_length(clean_title) > 120 THEN RAISE EXCEPTION 'Poll titles must be between 1 and 120 characters'; END IF;
   IF char_length(clean_description) < 1 OR char_length(clean_description) > 1000 THEN RAISE EXCEPTION 'Descriptions must be between 1 and 1000 characters'; END IF;
-  IF jsonb_typeof(_options) <> 'array' THEN RAISE EXCEPTION 'Please add at least two options'; END IF;
+  IF _options IS NULL OR jsonb_typeof(_options) IS DISTINCT FROM 'array' THEN RAISE EXCEPTION 'Please add at least two options'; END IF;
   option_count := jsonb_array_length(_options);
   IF option_count < 2 OR option_count > 8 THEN RAISE EXCEPTION 'Polls need between 2 and 8 options'; END IF;
   IF EXISTS (
-    SELECT 1 FROM jsonb_array_elements(_options) x
-    WHERE jsonb_typeof(x) <> 'string' OR char_length(btrim(x #>> '{}')) < 1 OR char_length(btrim(x #>> '{}')) > 100
+    SELECT 1 FROM jsonb_array_elements(_options) AS item(value)
+    WHERE jsonb_typeof(item.value) <> 'string' OR char_length(btrim(item.value #>> '{}')) < 1 OR char_length(btrim(item.value #>> '{}')) > 100
   ) THEN RAISE EXCEPTION 'Each option must have between 1 and 100 characters'; END IF;
   IF (SELECT count(DISTINCT lower(btrim(value))) FROM jsonb_array_elements_text(_options)) <> option_count THEN
     RAISE EXCEPTION 'Poll options must have different names';
