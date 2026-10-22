@@ -171,6 +171,17 @@ export function RoomPicker({ onPick, onQuiet, onGames }: { onPick: (r: string) =
                 </div>
                 <p className="mt-3 text-base md:text-lg text-muted-foreground">share anything — random thoughts, daily moments, facts, or vents</p>
               </button>
+              <button
+                onClick={() => onPick("feature-polls")}
+                className="group rounded-2xl sm:rounded-3xl border border-border surface-card hover:surface-card-hover p-5 sm:p-10 text-left hover:border-primary/60"
+              >
+                <div className="text-4xl sm:text-5xl mb-4 sm:mb-5 transition-transform group-hover:scale-110">🗳️</div>
+                <div className="flex items-center justify-between gap-4">
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-foreground">Feature Polls</h2>
+                  <span className="text-sm px-3 py-1.5 rounded-full bg-secondary text-secondary-foreground whitespace-nowrap">vote on ideas</span>
+                </div>
+                <p className="mt-3 text-base md:text-lg text-muted-foreground">help decide which features SideThoughts should add next</p>
+              </button>
               {customRooms.map((r) => (
                 <button
                   key={r.slug}
