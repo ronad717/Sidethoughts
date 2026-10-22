@@ -11,6 +11,7 @@ type Post = {
   id: string; body: string; created_at: string; support_count: number;
   reply_count: number; supported_by_me: boolean; replies: Reply[];
 };
+type PostReport = { id: string; post_id: string; post_body: string; reason: string; created_at: string };
 
 function timeAgo(value: string) {
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
@@ -28,6 +29,8 @@ export function PostsRoom({ onBack }: { onBack: () => void }) {
   const [replyOpen, setReplyOpen] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
+  const [reports, setReports] = useState<PostReport[]>([]);
+  const isMod = !!(account?.is_creator || account?.is_moderator);
 
   const loadPosts = useCallback(async () => {
     if (!account?.account_number) return;
@@ -37,11 +40,18 @@ export function PostsRoom({ onBack }: { onBack: () => void }) {
     setLoading(false);
   }, [account?.account_number]);
 
+  const loadReports = useCallback(async () => {
+    if (!isMod || !account?.account_number) return;
+    const { data, error } = await (supabase as any).rpc("list_community_post_reports", { _caller_code: account.account_number });
+    if (!error) setReports((data ?? []) as PostReport[]);
+  }, [isMod, account?.account_number]);
+
   useEffect(() => {
     void loadPosts();
-    const timer = window.setInterval(() => { void loadPosts(); }, 15000);
+    void loadReports();
+    const timer = window.setInterval(() => { void loadPosts(); void loadReports(); }, 15000);
     return () => window.clearInterval(timer);
-  }, [loadPosts]);
+  }, [loadPosts, loadReports]);
 
   async function createPost() {
     const body = draft.trim();
@@ -72,6 +82,14 @@ export function PostsRoom({ onBack }: { onBack: () => void }) {
     await loadPosts();
   }
 
+  async function hideReportedPost(report: PostReport) {
+    if (!account?.account_number) return;
+    const { error } = await (supabase as any).rpc("moderate_community_post", { _caller_code: account.account_number, _post_id: report.post_id, _hide: true });
+    if (error) { toast.error(error.message || "Could not moderate this post."); return; }
+    toast.success("Post hidden and reports resolved.");
+    await Promise.all([loadPosts(), loadReports()]);
+  }
+
   async function reportPost(post: Post) {
     const reason = window.prompt("Why are you reporting this post?");
     if (!reason?.trim() || !account?.account_number) return;
@@ -93,6 +111,20 @@ export function PostsRoom({ onBack }: { onBack: () => void }) {
 
       <div className="flex-1 min-h-0 overflow-y-auto">
         <div className="mx-auto w-full max-w-2xl px-3 py-4 sm:px-5">
+          {isMod && reports.length > 0 && (
+            <section className="mb-5 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4">
+              <h2 className="mb-3 text-sm font-semibold text-foreground">Posts reported for review ({reports.length})</h2>
+              <div className="space-y-3">
+                {reports.map((report) => (
+                  <div key={report.id} className="rounded-xl border border-border bg-card p-3">
+                    <p className="whitespace-pre-wrap break-words text-sm text-foreground">{report.post_body}</p>
+                    <p className="mt-2 text-xs text-muted-foreground">Report: {report.reason}</p>
+                    <Button size="sm" variant="destructive" className="mt-3" onClick={() => void hideReportedPost(report)}>Hide post &amp; resolve report</Button>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
           <div className="mb-5 rounded-2xl border border-border bg-card p-4">
             <label htmlFor="community-post-draft" className="mb-2 block text-sm font-medium text-foreground">What's on your mind?</label>
             <Textarea id="community-post-draft" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={1000} placeholder="A random thought, something funny, a fact, a vent, a tiny win..." className="min-h-24 resize-y bg-background" />
