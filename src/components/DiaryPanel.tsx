@@ -120,12 +120,12 @@ function ScribblePad({ initial, onSave, onCancel, onDelete }: { initial: string 
   }
 
   return (
-    <div className="space-y-2 rounded-lg border border-border p-2">
+    <div className="space-y-4 rounded-xl border border-border p-4 sm:p-5">
       <canvas
         ref={ref}
-        width={560}
-        height={240}
-        className="w-full rounded-md border border-border touch-none bg-white"
+        width={1000}
+        height={480}
+        className="w-full min-h-[260px] sm:min-h-[360px] lg:min-h-[420px] rounded-lg border border-border touch-none bg-white"
         onPointerDown={(e) => {
           drawing.current = true;
           const ctx = ref.current!.getContext("2d")!;
@@ -165,7 +165,20 @@ function ScribblePad({ initial, onSave, onCancel, onDelete }: { initial: string 
 
 function DiaryBook() {
   const { account, streak } = useSession();
+  const offlineAccountNumber = typeof window !== "undefined" ? localStorage.getItem("anon-account-number") : null;
+  const accountNumber = account?.account_number ?? offlineAccountNumber;
+  const accountId = account?.id ?? (offlineAccountNumber
+    ? (localStorage.getItem(`diary-local-account-id:${offlineAccountNumber}`) || `offline:${offlineAccountNumber}`)
+    : null);
   const longestStreak = streak?.longest ?? 0;
+
+  // Remember the stable local diary key while online so entries remain available if a later
+  // visit starts without a connection and the account RPC cannot complete.
+  useEffect(() => {
+    if (account && typeof window !== "undefined") {
+      localStorage.setItem(`diary-local-account-id:${account.account_number}`, account.id);
+    }
+  }, [account?.account_number, account?.id]);
   const [date, setDate] = useState(() => toISODate(new Date()));
   const [entry, setEntry] = useState<EntryData>(emptyEntry());
   const [showScribble, setShowScribble] = useState(false);
@@ -180,13 +193,21 @@ function DiaryBook() {
   const [savedAt, setSavedAt] = useState<Date | null>(null);
 
   useEffect(() => {
-    const on = () => setOnline(true), off = () => setOnline(false);
+    const on = () => {
+      setOnline(true);
+      // Offline edits are stored locally; retry syncing when the connection returns.
+      if (accountId && accountNumber) {
+        const latest = loadLocal(accountId, date);
+        if (latest) persist(latest);
+      }
+    };
+    const off = () => setOnline(false);
     window.addEventListener("online", on); window.addEventListener("offline", off);
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
-  }, []);
+  }, [accountId, accountNumber, date]);
 
   useEffect(() => {
-    if (!account) return;
+    if (!account || !navigator.onLine) return;
     void supabase.rpc("list_diary_dates", { _caller_code: account.account_number }).then(({ data }) => {
       const rows = (data as { entry_date: string; has_content: boolean }[]) ?? [];
       setRecentDates(rows.filter((r) => r.has_content).map((r) => r.entry_date).slice(0, 14));
@@ -197,25 +218,48 @@ function DiaryBook() {
   // whichever copy was updated more recently wins, so writing offline never gets clobbered by
   // an older server copy once you're back online.
   useEffect(() => {
-    if (!account) return;
-    const local = loadLocal(account.id, date);
+    if (!accountId) return;
+    // If a page was first written during a fully offline visit, migrate its temporary local
+    // key to the real account ID once the account becomes available again.
+    if (account && offlineAccountNumber) {
+      const offlineCopy = loadLocal(`offline:${offlineAccountNumber}`, date);
+      const accountCopy = loadLocal(account.id, date);
+      if (offlineCopy && (!accountCopy || new Date(offlineCopy.updatedAt) > new Date(accountCopy.updatedAt))) {
+        saveLocal(account.id, date, offlineCopy);
+      }
+    }
+    const local = loadLocal(accountId, date);
     if (local) setEntry(local); else setEntry(emptyEntry());
+    if (!account || !navigator.onLine) return;
     void supabase.rpc("get_diary_entry", { _caller_code: account.account_number, _entry_date: date }).then(({ data }) => {
       const row = Array.isArray(data) && data.length > 0 ? data[0] as { content: string; stickers: string[]; scribbles: string[]; accent_color: string | null; mood: string | null; text_color?: string | null; updated_at: string } : null;
-      if (!row) return;
+      const currentLocal = loadLocal(accountId, date);
+      if (!row) {
+        if (currentLocal && new Date(currentLocal.updatedAt).getTime() > 0) persist(currentLocal);
+        return;
+      }
       const remote: EntryData = { content: row.content, stickers: Array.isArray(row.stickers) ? row.stickers : [], scribbles: Array.isArray(row.scribbles) ? row.scribbles : [], accentColor: row.accent_color, mood: row.mood, textColor: row.text_color ?? null, updatedAt: row.updated_at };
-      const currentLocal = loadLocal(account.id, date);
       if (!currentLocal || new Date(remote.updatedAt) > new Date(currentLocal.updatedAt)) {
         setEntry(remote);
-        saveLocal(account.id, date, remote);
+        saveLocal(accountId, date, remote);
+      } else if (new Date(currentLocal.updatedAt) > new Date(remote.updatedAt)) {
+        // A newer local copy means it was edited while offline; sync it instead of losing it.
+        persist(currentLocal);
       }
     });
-  }, [account?.account_number, date]);
+  }, [account?.account_number, account?.id, accountId, date]);
 
   function persist(stamped: EntryData, announce = false) {
-    if (!account) return;
+    if (!accountNumber || !accountId || !navigator.onLine) {
+      if (announce) {
+        setDirty(false);
+        setSavedAt(new Date());
+        toast.success("Saved on this device. It will sync when you're back online.");
+      }
+      return;
+    }
     void supabase.rpc("save_diary_entry", {
-      _caller_code: account.account_number, _entry_date: date,
+      _caller_code: accountNumber, _entry_date: date,
       _content: stamped.content, _stickers: stamped.stickers as unknown as string,
       _scribbles: stamped.scribbles as unknown as string, _accent_color: stamped.accentColor as unknown as string,
       _mood: stamped.mood as unknown as string, _text_color: stamped.textColor as unknown as string,
@@ -231,20 +275,20 @@ function DiaryBook() {
   }
 
   function scheduleSave(next: EntryData) {
-    if (!account) return;
+    if (!accountId) return;
     const stamped = { ...next, updatedAt: new Date().toISOString() };
     setEntry(stamped);
     setDirty(true);
-    saveLocal(account.id, date, stamped);
+    saveLocal(accountId, date, stamped);
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => persist(stamped), 1200);
+    if (account && navigator.onLine) saveTimer.current = setTimeout(() => persist(stamped), 1200);
   }
 
   function saveNow() {
-    if (!account) return;
+    if (!accountId) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     const stamped = { ...entry, updatedAt: new Date().toISOString() };
-    saveLocal(account.id, date, stamped);
+    saveLocal(accountId, date, stamped);
     persist(stamped, true);
   }
 
@@ -254,7 +298,7 @@ function DiaryBook() {
   }
 
   useEffect(() => {
-    if (!account) return;
+    if (!account || !navigator.onLine) return;
     const since = new Date(); since.setDate(since.getDate() - 29);
     void supabase.rpc("list_mood_history", { _caller_code: account.account_number, _since: toISODate(since) }).then(({ data }) => {
       setMoodHistory((data as { entry_date: string; mood: string }[]) ?? []);
@@ -279,20 +323,22 @@ function DiaryBook() {
   }
 
   async function deleteEntry() {
-    if (!account) return;
+    if (!accountId) return;
     if (!window.confirm("Delete this page? This can't be undone.")) return;
-    localStorage.removeItem(localKey(account.id, date));
+    localStorage.removeItem(localKey(accountId, date));
     setEntry(emptyEntry());
-    await supabase.rpc("delete_diary_entry", { _caller_code: account.account_number, _entry_date: date });
-    setRecentDates((prev) => prev.filter((d) => d !== date));
-    toast.success("Page deleted.");
+    if (account && navigator.onLine) {
+      await supabase.rpc("delete_diary_entry", { _caller_code: accountNumber, _entry_date: date });
+      setRecentDates((prev) => prev.filter((d) => d !== date));
+    }
+    toast.success(account && navigator.onLine ? "Page deleted." : "Page deleted from this device.");
   }
 
   const isToday = date === toISODate(new Date());
   const accent = entry.accentColor || "#f5efe4";
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-5 sm:space-y-6">
       <div className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
         <Lock className="w-3.5 h-3.5 shrink-0"/>
         <span>Private — this page can never be seen by anyone else, not even the site's developer or moderators. It saves to this device too, so it still works offline.</span>
@@ -321,10 +367,10 @@ function DiaryBook() {
         ))}
       </div>
 
-      <div className="rounded-2xl bg-gradient-to-b from-[#7a5a3a] to-[#5c4128] p-2.5 sm:p-3 shadow-md">
+      <div className="rounded-2xl bg-gradient-to-b from-[#7a5a3a] to-[#5c4128] p-3 sm:p-4 lg:p-5 shadow-md">
         <div
           key={date}
-          className={`relative rounded-r-2xl rounded-l-md border border-[#e2d6bf] p-4 sm:p-5 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.35)] ${lastDirRef.current === "next" ? "sv-page-in-next" : "sv-page-in-prev"}`}
+          className={`relative rounded-r-2xl rounded-l-md border border-[#e2d6bf] p-5 sm:p-8 lg:p-10 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.35)] ${lastDirRef.current === "next" ? "sv-page-in-next" : "sv-page-in-prev"}`}
           style={{
             background: `linear-gradient(90deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.06) 3px, transparent 3px), ${accent}`,
             backgroundBlendMode: "multiply, normal",
@@ -341,8 +387,8 @@ function DiaryBook() {
             value={entry.content}
             onChange={(e) => scheduleSave({ ...entry, content: e.target.value })}
             placeholder="Write whatever you need to today... no one else will ever read this."
-            rows={8}
-            className="bg-transparent border-none focus-visible:ring-0 resize-none text-[15px] leading-relaxed shadow-none placeholder:text-black/40" style={{ color: entry.textColor || DEFAULT_INK }}
+            rows={14}
+            className="min-h-[360px] sm:min-h-[460px] lg:min-h-[560px] bg-transparent border-none focus-visible:ring-0 resize-y text-base sm:text-[17px] leading-8 shadow-none placeholder:text-black/40" style={{ color: entry.textColor || DEFAULT_INK }}
           />
           {entry.stickers.some((id) => STAMP_IDS.includes(id)) && (
             <div className="mt-2 flex flex-wrap gap-1.5">
@@ -355,7 +401,7 @@ function DiaryBook() {
             <div className="mt-2 flex gap-2 flex-wrap">
               {entry.scribbles.map((s, i) => (
                 <button key={i} type="button" onClick={() => { setScribbleIndex(i); setShowScribble(true); }} className="relative rounded-lg border border-border/60 overflow-hidden hover:border-primary">
-                  <img src={s} alt={`Scribble page ${i + 1}`} className="h-20 w-20 object-cover bg-white"/>
+                  <img src={s} alt={`Scribble page ${i + 1}`} className="h-24 w-24 sm:h-28 sm:w-28 object-cover bg-white"/>
                   <span className="absolute bottom-0.5 right-0.5 text-[9px] bg-black/50 text-white rounded px-1">{i + 1}</span>
                 </button>
               ))}
@@ -593,23 +639,23 @@ function TimeCapsuleNotebook() {
 // the diary feels like its own real space rather than a modal dialog stacked on top of the app.
 export function DiaryFullScreen({ onBack }: { onBack: () => void }) {
   return (
-    <div className="flex-1 flex flex-col min-h-0 max-w-2xl w-full mx-auto">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2.5 sm:px-4">
+    <div className="flex-1 flex flex-col min-h-0 max-w-6xl w-full mx-auto">
+      <div className="flex items-center gap-3 border-b border-border px-4 py-3 sm:px-6 sm:py-4">
         <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back" className="shrink-0">
           <ArrowLeft className="w-5 h-5"/>
         </Button>
-        <span className="text-lg font-medium flex items-center gap-2">📔 Diary</span>
+        <span className="text-xl sm:text-2xl font-medium flex items-center gap-2">📔 Diary</span>
       </div>
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 py-3 sm:px-4">
+      <div className="flex-1 min-h-0 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6 lg:px-8">
         <Tabs defaultValue="diary">
           <TabsList className="w-full">
             <TabsTrigger value="diary" className="flex-1">Diary</TabsTrigger>
             <TabsTrigger value="prompts" className="flex-1">Daily prompts</TabsTrigger>
             <TabsTrigger value="capsule" className="flex-1">Time capsule</TabsTrigger>
           </TabsList>
-          <TabsContent value="diary"><DiaryBook/></TabsContent>
-          <TabsContent value="prompts"><PromptsNotebook/></TabsContent>
-          <TabsContent value="capsule"><TimeCapsuleNotebook/></TabsContent>
+          <TabsContent value="diary" className="mt-5 sm:mt-6"><DiaryBook/></TabsContent>
+          <TabsContent value="prompts" className="mt-5 sm:mt-6"><PromptsNotebook/></TabsContent>
+          <TabsContent value="capsule" className="mt-5 sm:mt-6"><TimeCapsuleNotebook/></TabsContent>
         </Tabs>
       </div>
     </div>
