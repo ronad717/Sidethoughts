@@ -51,6 +51,7 @@ function Index() {
   const prevUnread = useRef(0);
 
   const isMod = !!(account?.is_creator || account?.is_moderator);
+  const openJournal = () => { window.open("/journal", "_blank", "noopener,noreferrer"); };
 
   useEffect(() => { primeAudio(); }, []);
 
@@ -164,7 +165,7 @@ function Index() {
       <TopBar
         room={null} counts={counts} unread={unread} modBadge={modBadge} isMod={isMod}
         onSettings={() => setSettingsOpen(true)} onDMs={() => setDmsOpen(true)} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}
-        onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={() => setCurrentRoom("diary")} onKindness={() => setKindnessOpen(true)}
+        onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={openJournal} onKindness={() => setKindnessOpen(true)}
       />
       <Suspense fallback={null}>
         <SettingsPanel open={settingsOpen} onOpenChange={setSettingsOpen}/>
@@ -193,7 +194,7 @@ function Index() {
       <TopBar
         room={currentRoom} counts={counts} unread={unread} modBadge={modBadge} isMod={isMod}
         onSettings={() => setSettingsOpen(true)} onDMs={() => setDmsOpen(true)} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}
-        onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={() => setCurrentRoom("diary")} onKindness={() => setKindnessOpen(true)}
+        onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={openJournal} onKindness={() => setKindnessOpen(true)}
       />
       <div className="flex-1 flex flex-col min-h-0 max-w-4xl w-full mx-auto">
         <Suspense fallback={<div className="grid flex-1 place-items-center text-sm text-muted-foreground">Loading posts…</div>}>
@@ -292,6 +293,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
               <DropdownMenuItem onClick={() => onSwitchRoom("chat")}>💬 chat <span className="ml-auto text-xs text-muted-foreground">{counts.chat}</span></DropdownMenuItem>
               <DropdownMenuItem onClick={() => onSwitchRoom("vent")}>🌧️ vent <span className="ml-auto text-xs text-muted-foreground">{counts.vent}</span></DropdownMenuItem>
               <DropdownMenuItem onClick={() => onSwitchRoom("posts")}>📝 posts</DropdownMenuItem>
+              <DropdownMenuItem onClick={onDiary}><BookOpen className="w-4 h-4 mr-2"/>Journal</DropdownMenuItem>
               {customRooms.map((r) => (
                 <DropdownMenuItem key={r.slug} onClick={() => onSwitchRoom(r.slug)}>{r.emoji} {r.name}</DropdownMenuItem>
               ))}
@@ -308,7 +310,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
               <DropdownMenuItem onClick={onQuiet}><Leaf className="w-4 h-4 mr-2"/>Quiet Corner</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button variant="ghost" size="icon" onClick={onDiary} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Diary"><BookOpen className="w-5 h-5"/></Button>
+          <Button variant="ghost" size="icon" onClick={onDiary} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Open journal in a new tab" title="Journal"><BookOpen className="w-5 h-5"/></Button>
           {siteConfig.kindnessWallVisible && (
             <Button variant="ghost" size="icon" onClick={onKindness} className="h-9 w-9 sm:h-10 sm:w-10 shrink-0" aria-label="Kindness Wall"><Sparkles className="w-5 h-5"/></Button>
           )}
