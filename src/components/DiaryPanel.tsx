@@ -233,12 +233,18 @@ function DiaryBook() {
     if (!account || !navigator.onLine) return;
     void supabase.rpc("get_diary_entry", { _caller_code: account.account_number, _entry_date: date }).then(({ data }) => {
       const row = Array.isArray(data) && data.length > 0 ? data[0] as { content: string; stickers: string[]; scribbles: string[]; accent_color: string | null; mood: string | null; text_color?: string | null; updated_at: string } : null;
-      if (!row) return;
-      const remote: EntryData = { content: row.content, stickers: Array.isArray(row.stickers) ? row.stickers : [], scribbles: Array.isArray(row.scribbles) ? row.scribbles : [], accentColor: row.accent_color, mood: row.mood, textColor: row.text_color ?? null, updatedAt: row.updated_at };
       const currentLocal = loadLocal(accountId, date);
+      if (!row) {
+        if (currentLocal && new Date(currentLocal.updatedAt).getTime() > 0) persist(currentLocal);
+        return;
+      }
+      const remote: EntryData = { content: row.content, stickers: Array.isArray(row.stickers) ? row.stickers : [], scribbles: Array.isArray(row.scribbles) ? row.scribbles : [], accentColor: row.accent_color, mood: row.mood, textColor: row.text_color ?? null, updatedAt: row.updated_at };
       if (!currentLocal || new Date(remote.updatedAt) > new Date(currentLocal.updatedAt)) {
         setEntry(remote);
         saveLocal(accountId, date, remote);
+      } else if (new Date(currentLocal.updatedAt) > new Date(remote.updatedAt)) {
+        // A newer local copy means it was edited while offline; sync it instead of losing it.
+        persist(currentLocal);
       }
     });
   }, [account?.account_number, account?.id, accountId, date]);
