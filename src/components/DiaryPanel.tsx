@@ -514,9 +514,18 @@ function PromptsNotebook() {
       rows.forEach((r) => { map[r.prompt_index] = r.answer; });
       setAnswers(map);
     });
-    void (supabase as any).rpc("list_approved_daily_prompts", { _caller_code: account.account_number }).then(({ data, error }: { data: Array<{ prompt_index: number; content: string }> | null; error: unknown }) => {
-      if (!error && Array.isArray(data)) setApprovedPrompts(data);
-    });
+  }, [account?.account_number]);
+
+  useEffect(() => {
+    if (!account) return;
+    let alive = true;
+    const loadApprovedPrompts = async () => {
+      const { data, error } = await (supabase as any).rpc("list_approved_daily_prompts", { _caller_code: account.account_number });
+      if (alive && !error && Array.isArray(data)) setApprovedPrompts(data);
+    };
+    void loadApprovedPrompts();
+    const timer = window.setInterval(() => { void loadApprovedPrompts(); }, 15000);
+    return () => { alive = false; window.clearInterval(timer); };
   }, [account?.account_number]);
 
   const promptItems = [
