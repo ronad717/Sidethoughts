@@ -53,6 +53,12 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
         <p className="mt-2 text-sm text-muted-foreground">
           Something went wrong on our end. You can try refreshing or head back home.
         </p>
+        <div className="mt-4 rounded-md border border-border bg-muted/40 p-3 text-left">
+          <p className="text-xs font-semibold text-foreground">Preview diagnostic</p>
+          <p className="mt-1 break-words text-xs text-muted-foreground">
+            {error?.name || "Error"}: {error?.message || "No error message was provided."}
+          </p>
+        </div>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
             onClick={() => {
