@@ -21,12 +21,13 @@ const KindnessWall = lazy(() => import("@/components/KindnessWall").then((m) => 
 const PartnersPanel = lazy(() => import("@/components/PartnersPanel").then((m) => ({ default: m.PartnersPanel })));
 const PostsRoom = lazy(() => import("@/components/PostsRoom").then((m) => ({ default: m.PostsRoom })));
 const FeaturePollsRoom = lazy(() => import("@/components/FeaturePollsRoom").then((m) => ({ default: m.FeaturePollsRoom })));
+const NotificationsPanel = lazy(() => import("@/components/NotificationsPanel").then((m) => ({ default: m.NotificationsPanel })));
 import { useSession } from "@/lib/session";
 import { defaultSiteConfig, loadSiteConfig, useAnnouncementStatus } from "@/lib/site-config";
 import { useCustomRooms } from "@/lib/customRooms";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { AppWindow, Settings, MessageSquare, BadgeCheck, Leaf, Handshake, Gamepad2, Megaphone, BookOpen, Sparkles, Ellipsis } from "lucide-react";
+import { AppWindow, Settings, MessageSquare, BadgeCheck, Leaf, Handshake, Gamepad2, Megaphone, BookOpen, Sparkles, Ellipsis, Bell } from "lucide-react";
 import { AnnouncementsPanel } from "@/components/AnnouncementsPanel";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { toast } from "sonner";
@@ -41,6 +42,7 @@ function Index() {
   const activeCustomRoom = customRooms.find((r) => r.slug === currentRoom) ?? null;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [dmsOpen, setDmsOpen] = useState(false);
+  const [notificationUnreadCount, setNotificationUnreadCount] = useState(0);
   const [quietOpen, setQuietOpen] = useState(false);
   const [gamesOpen, setGamesOpen] = useState(false);
   const [kindnessOpen, setKindnessOpen] = useState(false);
@@ -51,6 +53,7 @@ function Index() {
   const [modBadge, setModBadge] = useState(0);
   const prev = useRef<{ dm: number; fr: number; mod: number; fb: number } | null>(null);
   const prevUnread = useRef(0);
+  const knownNotificationIds = useRef<Set<string> | null>(null);
 
   const isMod = !!(account?.is_creator || account?.is_moderator);
   const openJournal = () => { window.open("/#journal", "_blank", "noopener,noreferrer"); };
@@ -99,7 +102,6 @@ function Index() {
         _caller_code: account!.account_number,
       });
       if (!alive || error || !Array.isArray(data)) return;
-      if (data.length > 0) playSound("alert");
     }
 
     void checkTimeCapsules();
@@ -187,20 +189,33 @@ function Index() {
     return () => clearInterval(t);
   }, []);
 
+  // Keep a persistent inbox count and play one alert for newly arriving notifications.
+  // Existing notifications establish a silent baseline; opening the inbox never auto-marks them read.
   useEffect(() => {
-    if (!account) return;
+    if (!account?.account_number) {
+      setNotificationUnreadCount(0);
+      knownNotificationIds.current = null;
+      return;
+    }
     let alive = true;
     async function loadNotifications() {
-      const { data } = await supabase.rpc("list_my_notifications", { _caller_code: account!.account_number });
-      if (!alive || !data || data.length === 0) return;
-      const rows = data as Array<{ id: string; content: string }>;
-      rows.forEach(n => toast.success(n.content, { duration: 9000 }));
-      await supabase.rpc("mark_notifications_read", { _caller_code: account!.account_number, _ids: rows.map(n => n.id) });
-      setDmsOpen(true);
+      const { data, error } = await supabase.rpc("list_notification_center", {
+        _caller_code: account!.account_number,
+      });
+      if (!alive || error || !Array.isArray(data)) return;
+      const rows = data as Array<{ id: string; content: string; created_at: string; read: boolean }>;
+      const allIds = new Set(rows.map((n) => n.id));
+      const unreadRows = rows.filter((n) => !n.read);
+      if (knownNotificationIds.current) {
+        const hasNew = unreadRows.some((n) => !knownNotificationIds.current!.has(n.id));
+        if (hasNew) playSound("alert");
+      }
+      knownNotificationIds.current = allIds;
+      setNotificationUnreadCount(unreadRows.length);
     }
-    loadNotifications();
-    const t = setInterval(loadNotifications, 10000);
-    return () => { alive = false; clearInterval(t); };
+    void loadNotifications();
+    const timer = window.setInterval(() => { void loadNotifications(); }, 8000);
+    return () => { alive = false; window.clearInterval(timer); };
   }, [account?.account_number]);
 
   if (loading) {
@@ -228,6 +243,7 @@ function Index() {
       <RoomPicker onPick={setCurrentRoom} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}/>
       <TopBar
         room={null} counts={counts} unread={unread} modBadge={modBadge} isMod={isMod}
+        notificationUnreadCount={notificationUnreadCount} onNotificationCountChange={setNotificationUnreadCount}
         onSettings={() => setSettingsOpen(true)} onDMs={() => setDmsOpen(true)} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}
         onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={openJournal} onKindness={() => setKindnessOpen(true)}
       />
@@ -257,6 +273,7 @@ function Index() {
     <div className="h-dvh overflow-hidden flex flex-col bg-background">
       <TopBar
         room={currentRoom} counts={counts} unread={unread} modBadge={modBadge} isMod={isMod}
+        notificationUnreadCount={notificationUnreadCount} onNotificationCountChange={setNotificationUnreadCount}
         onSettings={() => setSettingsOpen(true)} onDMs={() => setDmsOpen(true)} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}
         onSwitchRoom={setCurrentRoom} onPartners={() => setPartnersOpen(true)} onDiary={openJournal} onKindness={() => setKindnessOpen(true)}
       />
@@ -278,12 +295,14 @@ function Index() {
   );
 }
 
-function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQuiet, onGames, onSwitchRoom, onPartners, onDiary, onKindness }: {
+function TopBar({ room, counts, unread, modBadge, isMod, notificationUnreadCount, onNotificationCountChange, onSettings, onDMs, onQuiet, onGames, onSwitchRoom, onPartners, onDiary, onKindness }: {
   room: string | null;
   counts: { vent: number; chat: number };
   unread: number;
   modBadge: number;
   isMod: boolean;
+  notificationUnreadCount: number;
+  onNotificationCountChange: (count: number) => void;
   onSettings: () => void; onDMs: () => void; onQuiet: () => void; onGames: () => void;
   onSwitchRoom: (r: string) => void;
   onPartners: () => void;
@@ -298,6 +317,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
   const [dmsVisible, setDmsVisible] = useState(true);
   const { visible: announcementsVisible, hasAnnouncement, unreadCount: announcementUnreadCount, markSeen: markAnnouncementSeen } = useAnnouncementStatus();
   const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const showAnnouncementIcon = (announcementsVisible && hasAnnouncement) || !!account?.is_creator;
   useEffect(() => {
     void loadSiteConfig().then((c) => setDmsVisible(c.dmsVisible !== false));
@@ -344,6 +364,20 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
               )}
             </div>
           )}
+          <div className="relative">
+            <Button
+              variant="ghost" size="icon" className="h-9 w-9 sm:h-10 sm:w-10 shrink-0"
+              aria-label="Notifications" title="Notifications"
+              onClick={() => setNotificationsOpen(true)}
+            >
+              <Bell className="w-5 h-5"/>
+            </Button>
+            {notificationUnreadCount > 0 && (
+              <span className="absolute top-1 right-1 text-[10px] bg-primary text-primary-foreground rounded-full min-w-4 h-4 grid place-items-center px-1 font-semibold">
+                {notificationUnreadCount > 99 ? "99+" : notificationUnreadCount}
+              </span>
+            )}
+          </div>
           {room && (
             <div className="text-xs px-2 py-1 rounded-full bg-secondary text-secondary-foreground mr-1">
               {room === "vent" ? "🕯️" : room === "mod" ? "🛡️" : room === "chat" ? "💬" : room === "posts" ? "📝" : room === "feature-polls" ? "🗳️" : activeCustomRoom?.emoji ?? "💬"} {room === "mod" ? "mod chat" : room === "posts" ? "posts" : room === "feature-polls" ? "feature polls" : activeCustomRoom?.name ?? room}
@@ -396,6 +430,13 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
           </div>
       </div>
       <AnnouncementsPanel open={announcementOpen} onOpenChange={setAnnouncementOpen}/>
+      <Suspense fallback={null}>
+        <NotificationsPanel
+          open={notificationsOpen}
+          onOpenChange={setNotificationsOpen}
+          onUnreadChange={onNotificationCountChange}
+        />
+      </Suspense>
     </div>
   );
 }
