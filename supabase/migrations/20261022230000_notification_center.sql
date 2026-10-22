@@ -12,8 +12,7 @@ BEGIN
     SELECT n.id, n.content, n.created_at, n.read
     FROM public.notifications n
     WHERE n.account_id = me
-    ORDER BY n.created_at DESC
-    LIMIT 100;
+    ORDER BY n.created_at DESC;
 END;
 $$;
 
