@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION public.delete_feature_poll(_caller_code text, _poll_i
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public
+SET search_path = ''
 AS $$
 DECLARE
   caller public.accounts;
