@@ -88,6 +88,25 @@ function Index() {
     return () => { alive = false; window.clearInterval(timer); };
   }, [account?.account_number]);
 
+  // Check due time capsules in the background, regardless of which room or tab is open.
+  // The database returns only newly delivered capsules, so each arrival plays one alert.
+  useEffect(() => {
+    if (!account?.account_number) return;
+    let alive = true;
+
+    async function checkTimeCapsules() {
+      const { data, error } = await supabase.rpc("check_time_capsules", {
+        _caller_code: account!.account_number,
+      });
+      if (!alive || error || !Array.isArray(data)) return;
+      if (data.length > 0) playSound("alert");
+    }
+
+    void checkTimeCapsules();
+    const timer = window.setInterval(() => { void checkTimeCapsules(); }, 10000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [account?.account_number]);
+
   // Gentle break reminder after 2 continuous hours in this tab — not nagging, dismissible,
   // and it resets its own timer once shown so it won't repeat every few minutes after.
   useEffect(() => {
