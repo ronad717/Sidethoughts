@@ -1083,6 +1083,15 @@ export type Database = {
           id: string
         }[]
       }
+      list_notification_center: {
+        Args: { _caller_code: string }
+        Returns: {
+          content: string
+          created_at: string
+          id: string
+          read: boolean
+        }[]
+      }
       list_reports: {
         Args: { _caller_code: string }
         Returns: {
