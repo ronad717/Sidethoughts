@@ -29,7 +29,7 @@ export function NotificationsPanel({
 
   const load = useCallback(async () => {
     if (!account) return;
-    setLoading(true);
+    setLoading((current) => current || rows.length === 0);
     const { data, error } = await supabase.rpc("list_notification_center", {
       _caller_code: account.account_number,
     });
@@ -41,10 +41,13 @@ export function NotificationsPanel({
     const list = (data as NotificationRow[]) ?? [];
     setRows(list);
     onUnreadChange(list.filter((n) => !n.read).length);
-  }, [account?.account_number, onUnreadChange]);
+  }, [account?.account_number, onUnreadChange, rows.length]);
 
   useEffect(() => {
-    if (open) void load();
+    if (!open) return;
+    void load();
+    const timer = window.setInterval(() => { void load(); }, 8000);
+    return () => window.clearInterval(timer);
   }, [open, load]);
 
   async function markRead(ids: string[]) {
@@ -110,7 +113,7 @@ export function NotificationsPanel({
               )}
             </div>
           ))}
-          {!loading && rows.length > 0 && <p className="p-3 text-center text-[11px] text-muted-foreground">Showing your latest {rows.length} notifications.</p>}
+          {!loading && rows.length > 0 && <p className="p-3 text-center text-[11px] text-muted-foreground">You're viewing your notification history.</p>}
         </div>
       </SheetContent>
     </Sheet>
