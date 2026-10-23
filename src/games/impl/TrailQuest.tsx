@@ -130,7 +130,7 @@ const chapters: Chapter[] = [
     ],
     choices: [
       { label: "Place the brass bell in the empty lantern", requiresItem: "brass bell", text: "The bell fits perfectly. A figure appears in the glass light: Keeper Elian, younger and smiling, standing beside a girl who looks like Mara. The mystery was never a monster; it was a promise to return the village's lost memories.", item: "restored bell", next: "ending" },
-      { label: "Use the light sigil to open every memory", requiresItem: "light sigil", text: "The sigil flares. Hundreds of memories rise like fireflies, and voices fill the vault with laughter, songs, and names. You have found a way to return what the tide took.", item: "memory constellation", next: "ending" },
+      { label: "Use the light sigil to open every memory", requiresItem: "aligned light sigil", text: "The sigil flares. Hundreds of memories rise like fireflies, and voices fill the vault with laughter, songs, and names. You have found a way to return what the tide took.", item: "memory constellation", next: "ending" },
       { label: "Keep the vault sealed and ask the keeper why", requiresTrust: 2, text: "A quiet voice answers from behind the arch: 'Because some memories hurt before they heal.' You choose to let the keeper explain, rather than decide for everyone.", item: "keeper's truth", next: "ending" },
     ],
   },
@@ -538,7 +538,7 @@ export default function TrailQuest() {
       grove: { item: "firefly mote", clue: "The lights gather around places where memories have gone missing.", story: "You follow the fireflies without chasing them. They gather in your cupped hands, leaving one warm mote that glows near hidden paths." },
       greenhouse: { item: "moonseed", clue: "The greenhouse plants react to the missing keeper memories.", story: "Among the blue leaves you find a moonseed pulsing like a tiny heartbeat. It seems to want to be planted somewhere." },
       ridge: { item: "light sigil", clue: "The lighthouse beam reveals marks invisible in ordinary light.", story: "From the ridge you sketch the strange symbol that appears whenever the lighthouse beam crosses the ruined arch." },
-      cove: { item: "tideglass", clue: "Footprints can remain in the sand even after the tide washes over them.", story: "Between two rocks you find a piece of tideglass. Through it, wet sand shows footprints leading out of the water." },
+      cove: { item: "brass bell", clue: "The underwater bell is a signal that someone is waiting to be remembered.", story: "You reach into the half-buried wooden box and find a small brass bell. Its handle is warm despite the cold sea air." },
       lighthouse: { item: "keeper log", clue: "Elian hid the light to protect memories, not to keep people away.", story: "Behind the lamp housing, a loose panel hides the keeper log. One sentence remains: The vault opens for a choice, not a key." },
       village: { item: "vault map", clue: "The drowned village was built around the Memory Vault.", story: "A salt-stained notice board holds a map. Someone circled a place beneath the ruined arch and wrote: MEMORY VAULT." },
       bridge: { item: "felt mallet", clue: "The bridge bells respond to gentle, deliberate notes.", story: "A small felt mallet hangs from a hook beside the bridge. The bells quiet when you lift it." },
