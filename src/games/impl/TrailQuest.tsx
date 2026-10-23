@@ -397,13 +397,6 @@ export default function TrailQuest() {
     });
   }, [chapter, place]);
 
-  const choosePlace = (nextPlace: Place) => {
-    setPlace(nextPlace);
-    setCharacterDialogue(null);
-    const selected = current.places.find((item) => item.id === nextPlace);
-    setStory(selected?.description ?? current.text);
-  };
-
   const talkToCharacter = () => {
     if (!character) return;
     const firstMeeting = !metCharacters.includes(character.name);
@@ -478,29 +471,28 @@ export default function TrailQuest() {
 
       <div className="trail-main">
         <div className="trail-scene">
-          <Stage canvasRef={ref} ratio="aspect-[4/3]">
+          <Stage canvasRef={ref} ratio="aspect-[4/3] lg:aspect-[16/9]">
             {place === "cabin" && !characterDialogue && <button type="button" onClick={talkToCharacter} aria-label="Talk to Mara" className="absolute bottom-[18%] right-[13%] rounded-full border border-amber-200/60 bg-black/50 px-3 py-1.5 text-xs font-semibold text-amber-100 shadow-lg backdrop-blur-sm">Talk to Mara</button>}
+            {characterDialogue && (
+              <div className="trail-dialogue" role="dialog" aria-label={`Dialogue with ${character?.name ?? "character"}`}>
+                <div className="trail-dialogue-name"><span className="trail-dialogue-dot" />{character?.name ?? "Someone"}</div>
+                <p>{characterDialogue}</p>
+                <Button size="sm" onClick={advanceDialogue}>{dialogueIndex < dialogueLines.length - 1 ? "Continue  ›" : "Finish conversation"}</Button>
+              </div>
+            )}
           </Stage>
         </div>
-      <div className="flex flex-wrap gap-2 text-xs">
-        <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">🤝 Friends met: {metCharacters.length}</span>
-        <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">🔎 Clues: {clues.length}</span>
-        <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">💛 Trust: {trust}</span>
-      </div>
-      {characterDialogue && (
-        <div className="trail-dialogue" role="dialog" aria-label={`Dialogue with ${character?.name ?? "character"}`}>
-          <div className="trail-dialogue-name"><span className="trail-dialogue-dot" />{character?.name ?? "Someone"}</div>
-          <p>{characterDialogue}</p>
-          <Button size="sm" onClick={advanceDialogue}>{dialogueIndex < dialogueLines.length - 1 ? "Continue  ›" : "Finish conversation"}</Button>
-        </div>
-      )}
-      <div className="rounded-2xl border border-border bg-card p-4">
-        <div className="text-sm font-semibold">{current.subtitle}</div>
-        <p className="mt-2 text-sm leading-6 text-muted-foreground">{story}</p>
-        <p className="mt-2 text-xs text-muted-foreground">{locationText}</p>
-      </div>
-
-      <div className="trail-actions">
+        <div className="trail-actions">
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">🤝 Friends: {metCharacters.length}</span>
+            <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">🔎 Clues: {clues.length}</span>
+            <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">💛 Trust: {trust}</span>
+          </div>
+          <div className="trail-story-card rounded-2xl border border-border bg-card p-4">
+            <div className="text-sm font-semibold">{current.subtitle}</div>
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">{story}</p>
+            <p className="mt-2 text-xs text-muted-foreground">{locationText}</p>
+          </div>
         <div className="trail-actions-heading">{current.title}</div>
         <p className="px-1 text-xs leading-5 text-muted-foreground">{placeData.description}</p>
         {!characterDialogue && character && (
