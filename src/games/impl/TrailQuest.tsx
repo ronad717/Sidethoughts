@@ -424,7 +424,19 @@ export default function TrailQuest() {
           ctx.beginPath(); ctx.arc(mx, foot - 47 + breathe, 11, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = place === "ridge" ? "#343342" : place === "greenhouse" ? "#324b34" : "#49352f";
           ctx.beginPath(); ctx.arc(mx, foot - 51 + breathe, 12, Math.PI, Math.PI * 2); ctx.lineTo(mx + 11, foot - 43 + breathe); ctx.quadraticCurveTo(mx + 3, foot - 49 + breathe, mx - 10, foot - 41 + breathe); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = "#b66f49"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(mx + 7, foot - 32 + breathe); ctx.lineTo(mx + 18, foot - 29 + breathe); ctx.stroke();
+          // Expressive face: occasional blinks and a warm, changing smile.
+          const blink = Math.abs(Math.sin(t * 1.65 + (place.length * 0.7))) > 0.985;
+          ctx.fillStyle = "#29252a";
+          ctx.beginPath();
+          ctx.ellipse(mx - 4, foot - 45 + breathe, 1.35, blink ? 0.45 : 1.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(mx + 4, foot - 45 + breathe, 1.35, blink ? 0.45 : 1.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#6b3d37"; ctx.lineWidth = 1.2; ctx.beginPath();
+          ctx.moveTo(mx - 3, foot - 40 + breathe); ctx.quadraticCurveTo(mx, foot - 37 + breathe, mx + 3, foot - 40 + breathe); ctx.stroke();
+          // The free hand sways like a greeting while the lantern hand stays steady.
+          const wave = Math.sin(t * 4.2) * 5;
+          ctx.strokeStyle = "#b66f49"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(mx - 7, foot - 32 + breathe); ctx.lineTo(mx - 18, foot - 26 + breathe + wave); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(mx + 7, foot - 32 + breathe); ctx.lineTo(mx + 18, foot - 29 + breathe); ctx.stroke();
           ctx.fillStyle = place === "bridge" ? "#c6c4b8" : "#f4d37e"; ctx.fillRect(mx + 14, foot - 37 + breathe, 10, 13);
           ctx.strokeStyle = "#b99558"; ctx.lineWidth = 1.5; ctx.strokeRect(mx + 14, foot - 37 + breathe, 10, 13);
           if (place === "ridge") {
