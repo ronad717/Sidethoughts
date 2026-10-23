@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BookOpen, Coins, Heart, Package, Sparkles, Store, Sunrise } from "lucide-react";
+import { BookOpen, Coins, Heart, Package, Sparkles, Store, Sunrise, Hammer, Trophy, ScrollText, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCloudSave } from "../save";
 
@@ -27,8 +27,8 @@ const people = [
   { id:"bea", name:"Bea", emoji:"📮", mood:"letter writer", request:"Something for a message I might never send.", object:"postcard", line:"Not sending it doesn't mean writing it was pointless.", story:"Bea writes letters, then chooses whether they need to travel.", reward:15 },
   { id:"kit", name:"Kit", emoji:"🎒", mood:"shy musician", request:"Something to remind me of a version of myself I liked.", object:"button", line:"I used to sing loudly. The neighbors survived.", story:"Kit played in the square for the first time. Three people danced, including Kit.", reward:16 },
 ];
-type Save = { day:number; coins:number; kindness:number; level:number; room:number; current:string|null; selected:string|null; completed:string[]; stories:string[]; orders:number; message:string };
-const initial: Save = { day:1, coins:35, kindness:0, level:1, room:0, current:null, selected:null, completed:[], stories:[], orders:0, message:"The bell above the door is quiet. Someone will be along soon." };
+type Save = { day:number; coins:number; kindness:number; level:number; room:number; current:string|null; selected:string|null; completed:string[]; stories:string[]; orders:number; message:string; chapters?:Record<string,number>; restored?:string[]; milestones?:string[]; crafted?:string[] };
+const initial: Save = { day:1, coins:35, kindness:0, level:1, room:0, current:null, selected:null, completed:[], stories:[], orders:0, message:"The bell above the door is quiet. Someone will be along soon.", chapters:{}, restored:[], milestones:[], crafted:[] };
 const upgrades = [{name:"Second shelf",emoji:"🪵",cost:55},{name:"Restoration table",emoji:"🪡",cost:95},{name:"Window garden",emoji:"🪴",cost:150}];
 
 export default function ShopOfAlmosts() {
