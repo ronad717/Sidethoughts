@@ -195,8 +195,11 @@ export default function Rushline() {
       const roadOffset = (distance * 0.8) % 50;
       ctx.lineDashOffset = -roadOffset;
       for (let i = 1; i < LANES; i++) {
-        const xTop = w * (0.4 + i * 0.1);
-        const xBottom = w * (0.16 + i * 0.17);
+        // Keep the perspective road symmetrical around the screen centre.
+        // The previous divider formula pushed both lines left, making the street look crooked.
+        const laneFraction = i / LANES;
+        const xTop = w * (0.4 + 0.2 * laneFraction);
+        const xBottom = w * (0.16 + 0.68 * laneFraction);
         ctx.beginPath();
         ctx.moveTo(xTop, h * 0.42);
         ctx.lineTo(xBottom, h);
