@@ -216,7 +216,7 @@ export function Stage({
 
 export function Overlay({ title, sub, action, onAction }: { title: string; sub?: string; action?: string; onAction?: () => void }) {
   return (
-    <div className="absolute inset-0 grid place-items-center bg-background/70 backdrop-blur-sm">
+    <div className="absolute inset-0 z-20 grid place-items-center bg-background/70 backdrop-blur-sm">
       <div className="px-6 text-center">
         <p className="text-2xl font-semibold text-foreground">{title}</p>
         {sub && <p className="mt-2 text-sm text-muted-foreground">{sub}</p>}
