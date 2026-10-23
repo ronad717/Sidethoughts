@@ -184,7 +184,7 @@ export default function Plant() {
 
   useEffect(() => {
     if (!plant || soilMode) return;
-    const id = setInterval(() => setS((v) => v.moisture < 25 || v.health < 20 || v.growth >= 1 ? v : { ...v, growth: Math.min(1, v.growth + 0.004) }), 20000);
+    const id = setInterval(() => setS((v) => v.moisture < 25 || v.health < 20 || (v.growth ?? 0.12) >= 1 ? v : { ...v, growth: Math.min(1, (v.growth ?? 0.12) + 0.004) }), 20000);
     return () => clearInterval(id);
   }, [plant, soilMode, setS]);
 
@@ -304,7 +304,7 @@ export default function Plant() {
       ctx.ellipse(potCenterX, h * 0.58, w * 0.095, h * 0.035, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      const growth = Math.max(0.08, s.growth * (0.65 + s.health / 285));
+      const growth = Math.max(0.08, (s.growth ?? 0.12) * (0.65 + s.health / 285));
       ctx.save();
       ctx.translate(potCenterX, h * 0.58);
       ctx.rotate(s.angle * Math.PI / 1800);
@@ -392,7 +392,7 @@ export default function Plant() {
         <span className="rounded-full bg-secondary px-3 py-1">Moisture <b>{s.moisture}%</b></span>
         <span className="rounded-full bg-secondary px-3 py-1">Light <b>{s.sunlight}%</b></span>
       </div>
-      <Stage canvasRef={ref} ratio="aspect-[4/3]" />
+      {!soilMode && <Stage canvasRef={ref} ratio="aspect-[4/3]" />}
       {soilMode && <div className="rounded-2xl border border-amber-700/30 bg-amber-100 p-4 text-amber-950 space-y-3"><h3 className="font-semibold">🔎 Soil workshop — zoomed in!</h3><div className="relative h-28 overflow-hidden rounded-xl border-2 border-amber-900/30 bg-[#70452e]"><div className="absolute inset-x-0 bottom-0 h-2/3 rounded-t-[40%] bg-[#986442]" /><div className="absolute inset-0 flex flex-wrap content-center justify-center gap-2 p-3">{Array.from({length: fertilizerAdded}, (_, i) => <button key={i} aria-label="Mix fertilizer granule" onClick={() => setMixProgress(v => Math.min(100, v + 12))} className="h-3 w-3 rounded-full bg-lime-300 border border-lime-900 shadow" />)}</div><span className="absolute top-2 left-2 text-xs font-semibold">{mixProgress}% mixed</span></div><div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setFertilizerAdded(v => Math.min(12, v + 3))}>＋ Sprinkle fertilizer</Button><Button variant="secondary" disabled={!fertilizerAdded || mixProgress >= 100} onClick={() => setMixProgress(v => Math.min(100, v + 25))}>Mix the soil</Button><Button disabled={!fertilizerAdded || mixProgress < 100} onClick={() => { setS(v => ({...v, health: Math.min(100, v.health + 8), growth: Math.min(1, v.growth + 0.18), feed: now})); setSoilMode(false); setFertilizerAdded(0); setMixProgress(0); setMessage("Perfect! You mixed the fertilizer into the soil. Your plant has food to grow stronger."); }}>Finish feeding</Button><Button variant="ghost" onClick={() => { setSoilMode(false); setFertilizerAdded(0); setMixProgress(0); }}>Back to room</Button></div><p className="text-xs">Sprinkle some granules, then tap the granules or “Mix the soil” until the soil is fully mixed.</p></div>}
       {!soilMode && <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
         <Button onClick={() => act("water")} disabled={!can("water", 45000)}><Droplets className="w-4 h-4 mr-1" />Water</Button>
