@@ -126,7 +126,7 @@ export function useGameCanvas(
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     canvas.style.display = "block";
-    canvas.style.background = "linear-gradient(180deg, #e8eddf 0%, #c9d7bd 100%)";
+    canvas.style.background = "transparent";
     resize();
     let ro: ResizeObserver | null = null;
     try {
