@@ -177,7 +177,9 @@ export default function TrailQuest() {
   const [ending, setEnding] = useState<string | null>(null);
   const [choiceCount, setChoiceCount] = useState(0);
   const [metCharacters, setMetCharacters] = useState<string[]>([]);
-  const [characterDialogue, setCharacterDialogue] = useState<string | null>(null);\n  const [dialogueLines, setDialogueLines] = useState<string[]>([]);\n  const [dialogueIndex, setDialogueIndex] = useState(0);
+  const [characterDialogue, setCharacterDialogue] = useState<string | null>(null);
+  const [dialogueLines, setDialogueLines] = useState<string[]>([]);
+  const [dialogueIndex, setDialogueIndex] = useState(0);
   const [clues, setClues] = useState<string[]>([]);
   const [trust, setTrust] = useState(0);
   const transition = useRef(1);
@@ -465,7 +467,8 @@ export default function TrailQuest() {
   const restart = () => { setChapter(0); setPlace("cabin"); setStory(chapters[0].text); setInventory([]); setEnding(null); setChoiceCount(0); setMetCharacters([]); setCharacterDialogue(null); setDialogueLines([]); setDialogueIndex(0); setClues([]); setTrust(0); };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 trail-game">
+      <style>{`.trail-game .trail-main{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.trail-game .trail-scene{position:relative;min-width:0}.trail-game .trail-actions{display:flex;flex-direction:column;gap:8px;min-width:0}.trail-game .trail-actions-heading{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:hsl(var(--muted-foreground));padding:2px 3px}.trail-game .trail-action{height:auto;min-height:46px;justify-content:flex-start;white-space:normal;text-align:left;gap:10px;padding:10px 12px}.trail-game .trail-action-number{display:inline-flex;flex:0 0 24px;width:24px;height:24px;align-items:center;justify-content:center;border-radius:7px;background:hsl(var(--secondary));font-size:11px;font-weight:700}.trail-game .trail-inventory{display:flex;flex-direction:column;gap:5px;border:1px solid hsl(var(--border));border-radius:12px;padding:10px 12px;font-size:12px;color:hsl(var(--muted-foreground));overflow-wrap:anywhere}.trail-game .trail-dialogue{position:absolute;left:3%;right:3%;bottom:3%;z-index:3;padding:12px 14px;border:1px solid rgba(240,215,161,.45);border-radius:14px;background:rgba(12,17,22,.94);color:#f6f0df;box-shadow:0 8px 28px rgba(0,0,0,.35);backdrop-filter:blur(8px)}.trail-game .trail-dialogue-name{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#f4d37e;margin-bottom:5px}.trail-game .trail-dialogue-dot{width:7px;height:7px;border-radius:50%;background:#f4d37e;box-shadow:0 0 10px #f4d37e}.trail-game .trail-dialogue p{font-size:13px;line-height:1.5;margin-bottom:9px;max-height:28vh;overflow:auto}.trail-game .trail-dialogue button{background:#f4d37e;color:#1d1b17}.trail-game .trail-story-card{display:none}@media (orientation:landscape) and (min-width:650px){.trail-game .trail-main{grid-template-columns:minmax(0,1.65fr) minmax(220px,.8fr);align-items:start}.trail-game .trail-actions{max-height:72vh;overflow-y:auto;padding-right:2px}.trail-game .trail-scene canvas{max-height:72vh}.trail-game .trail-dialogue{left:2%;right:2%;bottom:2%;padding:10px 12px}.trail-game .trail-dialogue p{font-size:12px;max-height:20vh}.trail-game .trail-story-card{display:block}.trail-game .trail-story-card p{font-size:12px;line-height:1.45}}`}</style>
       <div className="flex flex-wrap gap-2 text-xs">
         <span className="rounded-full bg-secondary px-3 py-1">Chapter {chapter + 1} of {chapters.length}</span>
         <span className="rounded-full bg-secondary px-3 py-1">{current.title}</span>
@@ -473,7 +476,12 @@ export default function TrailQuest() {
         {inventory.map((item) => <span key={item} className="rounded-full bg-secondary px-3 py-1">Found: {item}</span>)}
       </div>
 
-      <div className="trail-main">\n        <div className="trail-scene">\n          <Stage canvasRef={ref} ratio="aspect-[4/3]">\n            {place === "cabin" && !characterDialogue && <button type="button" onClick={talkToCharacter} aria-label="Talk to Mara" className="absolute bottom-[18%] right-[13%] rounded-full border border-amber-200/60 bg-black/50 px-3 py-1.5 text-xs font-semibold text-amber-100 shadow-lg backdrop-blur-sm">Talk to Mara</button>}\n          </Stage>\n        </div>
+      <div className="trail-main">
+        <div className="trail-scene">
+          <Stage canvasRef={ref} ratio="aspect-[4/3]">
+            {place === "cabin" && !characterDialogue && <button type="button" onClick={talkToCharacter} aria-label="Talk to Mara" className="absolute bottom-[18%] right-[13%] rounded-full border border-amber-200/60 bg-black/50 px-3 py-1.5 text-xs font-semibold text-amber-100 shadow-lg backdrop-blur-sm">Talk to Mara</button>}
+          </Stage>
+        </div>
       <div className="flex flex-wrap gap-2 text-xs">
         <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">🤝 Friends met: {metCharacters.length}</span>
         <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">🔎 Clues: {clues.length}</span>
