@@ -277,14 +277,14 @@ export default function Plant() {
       // flash caused by rebuilding the canvas effect every second.
       const brightness = Math.max(0, Math.min(1, currentS.sunlight / 100));
       const room = ctx.createLinearGradient(0, 0, 0, h);
-      room.addColorStop(0, `rgb(${Math.round(35 + brightness * 184)},${Math.round(48 + brightness * 188)},${Math.round(42 + brightness * 178)})`);
-      room.addColorStop(1, `rgb(${Math.round(30 + brightness * 145)},${Math.round(48 + brightness * 150)},${Math.round(42 + brightness * 140)})`);
+      room.addColorStop(0, `rgb(${Math.round(190 + brightness * 45)},${Math.round(205 + brightness * 35)},${Math.round(185 + brightness * 45)})`);
+      room.addColorStop(1, `rgb(${Math.round(155 + brightness * 50)},${Math.round(180 + brightness * 40)},${Math.round(150 + brightness * 50)})`);
       ctx.fillStyle = room;
       ctx.fillRect(0, 0, w, h);
 
-      ctx.fillStyle = `rgb(${Math.round(70 + brightness * 175)},${Math.round(68 + brightness * 170)},${Math.round(55 + brightness * 155)})`;
+      ctx.fillStyle = `rgb(${Math.round(205 + brightness * 35)},${Math.round(195 + brightness * 40)},${Math.round(165 + brightness * 45)})`;
       ctx.fillRect(w * 0.06, h * 0.1, w * 0.88, h * 0.8);
-      ctx.fillStyle = `rgb(${Math.round(30 + brightness * 160)},${Math.round(70 + brightness * 155)},${Math.round(72 + brightness * 150)})`;
+      ctx.fillStyle = `rgb(${Math.round(105 + brightness * 100)},${Math.round(165 + brightness * 70)},${Math.round(180 + brightness * 55)})`;
       ctx.fillRect(w * 0.09, h * 0.13, w * 0.45, h * 0.42);
       ctx.strokeStyle = "#77958e";
       ctx.lineWidth = 5;
