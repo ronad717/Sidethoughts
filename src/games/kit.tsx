@@ -208,7 +208,7 @@ export function Stage({
 }) {
   return (
     <div className={`relative w-full ${ratio} overflow-hidden rounded-2xl border border-border bg-card`}>
-      {canvasRef && <canvas ref={canvasRef} className="h-full w-full touch-none select-none" />}
+      {canvasRef && <canvas ref={canvasRef} className="relative z-10 h-full w-full touch-none select-none" />}
       {children}
     </div>
   );
