@@ -210,7 +210,8 @@ export default function TrailQuest() {
   const [chapter, setChapter] = useState(0);
   const [place, setPlace] = useState<Place>("cabin");
   const [story, setStory] = useState(chapters[0].text);
-  const [inventory, setInventory] = useState<string[]>([]);\n  const [usedItems, setUsedItems] = useState<string[]>([]);
+  const [inventory, setInventory] = useState<string[]>([]);
+  const [usedItems, setUsedItems] = useState<string[]>([]);
   const [ending, setEnding] = useState<string | null>(null);
   const [choiceCount, setChoiceCount] = useState(0);
   const [metCharacters, setMetCharacters] = useState<string[]>([]);
