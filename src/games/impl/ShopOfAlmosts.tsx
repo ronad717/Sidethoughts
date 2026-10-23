@@ -2,6 +2,7 @@ import { useState } from "react";
 import { BookOpen, Coins, Heart, Package, Sparkles, Store, Sunrise, Hammer, Trophy, Gift } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCloudSave } from "../save";
+import ShopScene from "./ShopScene";
 
 const objects = [
   { id: "moon", name: "Paper Moon", emoji: "🌙", clue: "A moon folded from an unsent letter." },
@@ -89,6 +90,7 @@ export default function ShopOfAlmosts() {
     setS({...base,coins:base.coins+earned.reduce((total,m)=>total+m.reward,0),milestones:[...(s.milestones??[]),...earned.map(m=>m.id)]});
   };
   return <div className="space-y-4">
+    <ShopScene visitor={person?.name} visitorEmoji={person?.emoji} selected={selected?.id} />
     <section className="relative overflow-hidden rounded-2xl border border-amber-900/15 bg-[#f5e8d2] p-4 text-[#4e382d] sm:p-5">
       <div className="absolute -right-3 -top-5 text-8xl opacity-10" aria-hidden="true">🪟</div>
       <div className="relative flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-[#8c6249]">A tiny life, in little things</p><h2 className="mt-1 text-2xl font-semibold">The Little Shop of Almosts</h2><p className="mt-1 text-sm text-[#765844]">No timer, no rush. There is always another little story to find.</p></div><div className="rounded-xl bg-[#fff8ec] px-3 py-2 text-center"><div className="text-xs">DAY</div><div className="text-2xl font-bold">{s.day}</div></div></div>
