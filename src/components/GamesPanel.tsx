@@ -25,7 +25,7 @@ export function GamesPanel({ open, onOpenChange }: { open: boolean; onOpenChange
 
   return (
     <Dialog open={open} onOpenChange={(value) => { onOpenChange(value); if (!value) setSlug(null); }}>
-      <DialogContent className="w-[calc(100vw-1rem)] sm:w-full max-w-4xl max-h-[92dvh] overflow-y-auto p-4 sm:p-6">
+      <DialogContent className="games-dialog-content w-[calc(100vw-1rem)] sm:w-full max-w-6xl max-h-[96dvh] overflow-y-auto overscroll-contain p-3 sm:p-6">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             {active ? (
@@ -53,12 +53,13 @@ export function GamesPanel({ open, onOpenChange }: { open: boolean; onOpenChange
 
         {active ? (
           <div className="space-y-4">
+            <style>{`.games-dialog-content{scrollbar-gutter:stable;overscroll-behavior:contain}.games-play-area{min-width:0;width:100%}.games-play-area canvas{max-width:100%;touch-action:pan-y}.games-play-area button{touch-action:manipulation}@media (orientation:landscape) and (max-height:560px){.games-dialog-content{padding:.65rem!important;max-height:98dvh}.games-dialog-content [data-radix-dialog-title]{font-size:1rem}.games-play-area{min-width:0}.games-play-area .relative.w-full{max-width:100%}.games-play-area .grid{min-width:0}.games-play-area .space-y-4{gap:.5rem}}`}</style>
             <div className="flex items-center justify-between flex-wrap gap-2">
               <p className="text-sm text-muted-foreground flex-1 min-w-[140px]">{active.blurb}</p>
               <ChallengeButton slug={active.slug} title={active.title} emoji={active.emoji}/>
             </div>
             <Suspense fallback={<div className="grid h-72 place-items-center text-muted-foreground">loading game…</div>}>
-              <active.Component />
+              <div className="games-play-area min-w-0"><active.Component /></div>
             </Suspense>
             <div className="rounded-xl border border-border bg-muted/30 p-4 text-sm space-y-2">
               <div><b>Objective:</b> {active.objective}</div>
