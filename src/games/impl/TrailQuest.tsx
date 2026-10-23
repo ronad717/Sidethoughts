@@ -177,7 +177,7 @@ export default function TrailQuest() {
   const [ending, setEnding] = useState<string | null>(null);
   const [choiceCount, setChoiceCount] = useState(0);
   const [metCharacters, setMetCharacters] = useState<string[]>([]);
-  const [characterDialogue, setCharacterDialogue] = useState<string | null>(null);
+  const [characterDialogue, setCharacterDialogue] = useState<string | null>(null);\n  const [dialogueLines, setDialogueLines] = useState<string[]>([]);\n  const [dialogueIndex, setDialogueIndex] = useState(0);
   const [clues, setClues] = useState<string[]>([]);
   const [trust, setTrust] = useState(0);
   const transition = useRef(1);
@@ -339,32 +339,28 @@ export default function TrailQuest() {
         ctx.fill();
       }
 
-      // A small figure waits in the distance at story locations where someone can be met.
-      // The figure gently shifts as if breathing, so characters feel present in the world.
-      if (encounters[place]) {
-        const cx = place === "lighthouse" ? w * 0.36 : w * 0.73;
-        const ground = h * (place === "lighthouse" ? 0.71 : 0.77);
-        const breathe = Math.sin(t * 1.8) * 1.8;
+      // Mara is a visible character in the world, waiting beside the cabin.
+      if (place === "cabin") {
+        const mx = w * 0.72;
+        const foot = h * 0.69;
+        const breathe = Math.sin(t * 1.7) * 1.6;
         ctx.save();
-        ctx.globalAlpha = 0.82;
-        ctx.fillStyle = "rgba(10,17,20,0.88)";
-        ctx.beginPath();
-        ctx.ellipse(cx, ground - 27 + breathe, 10, 13, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(cx - 13, ground - 15 + breathe);
-        ctx.quadraticCurveTo(cx - 20, ground + 4, cx - 15, ground + 7);
-        ctx.lineTo(cx + 15, ground + 7);
-        ctx.quadraticCurveTo(cx + 20, ground + 4, cx + 13, ground - 15 + breathe);
-        ctx.closePath();
-        ctx.fill();
-        const halo = ctx.createRadialGradient(cx, ground - 25, 1, cx, ground - 25, 30);
-        halo.addColorStop(0, "rgba(255,218,139,0.17)");
-        halo.addColorStop(1, "rgba(255,218,139,0)");
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(cx, ground - 25, 30, 0, Math.PI * 2);
-        ctx.fill();
+        const lanternGlow = ctx.createRadialGradient(mx + 19, foot - 31 + breathe, 2, mx + 19, foot - 31 + breathe, 48);
+        lanternGlow.addColorStop(0, "rgba(255,205,104,0.36)");
+        lanternGlow.addColorStop(1, "rgba(255,205,104,0)");
+        ctx.fillStyle = lanternGlow; ctx.beginPath(); ctx.arc(mx + 19, foot - 31 + breathe, 48, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#201f2b";
+        ctx.beginPath(); ctx.ellipse(mx - 8, foot - 3, 7, 4, -.12, 0, Math.PI * 2); ctx.ellipse(mx + 8, foot - 3, 7, 4, .12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#53616a";
+        ctx.beginPath(); ctx.moveTo(mx - 12, foot - 37 + breathe); ctx.quadraticCurveTo(mx - 20, foot - 13, mx - 15, foot - 5); ctx.lineTo(mx + 15, foot - 5); ctx.quadraticCurveTo(mx + 20, foot - 14, mx + 12, foot - 37 + breathe); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#b66f49"; ctx.beginPath(); ctx.arc(mx, foot - 47 + breathe, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#613a32"; ctx.beginPath(); ctx.arc(mx, foot - 51 + breathe, 12, Math.PI, Math.PI * 2); ctx.lineTo(mx + 11, foot - 43 + breathe); ctx.quadraticCurveTo(mx + 3, foot - 49 + breathe, mx - 10, foot - 41 + breathe); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "#b66f49"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(mx + 7, foot - 32 + breathe); ctx.lineTo(mx + 18, foot - 29 + breathe); ctx.stroke();
+        ctx.fillStyle = "#f4d37e"; ctx.fillRect(mx + 14, foot - 37 + breathe, 10, 13);
+        ctx.strokeStyle = "#b99558"; ctx.lineWidth = 1.5; ctx.strokeRect(mx + 14, foot - 37 + breathe, 10, 13);
+        ctx.font = "600 12px system-ui, sans-serif"; ctx.textAlign = "center";
+        ctx.fillStyle = "rgba(9,14,18,0.75)"; ctx.beginPath(); ctx.roundRect(mx - 28, foot - 76 + breathe, 56, 19, 8); ctx.fill();
+        ctx.fillStyle = "#f6e8c7"; ctx.fillText("Mara", mx, foot - 63 + breathe);
         ctx.restore();
       }
 
@@ -409,16 +405,29 @@ export default function TrailQuest() {
   const talkToCharacter = () => {
     if (!character) return;
     const firstMeeting = !metCharacters.includes(character.name);
+    const lines = firstMeeting ? [character.greeting, character.secret, character.gift] : [`${character.name} smiles when they see you again.`, character.secret];
     setMetCharacters((known) => known.includes(character.name) ? known : [...known, character.name]);
-    setCharacterDialogue(firstMeeting
-      ? `${character.greeting} ${character.secret}`
-      : `${character.name} smiles when they see you again. “Remember: ${character.secret}”`);
-    setStory(firstMeeting ? character.gift : `You spend a moment with ${character.name}. The trail feels a little less lonely now.`);
+    setDialogueLines(lines);
+    setDialogueIndex(0);
+    setCharacterDialogue(lines[0]);
     if (firstMeeting) {
       setClues((known) => known.includes(character.gift) ? known : [...known, character.gift]);
       setInventory((known) => known.includes(character.gift) ? known : [...known, character.gift]);
     }
     setTrust((value) => value + 1);
+  };
+
+  const advanceDialogue = () => {
+    if (dialogueIndex < dialogueLines.length - 1) {
+      const next = dialogueIndex + 1;
+      setDialogueIndex(next);
+      setCharacterDialogue(dialogueLines[next]);
+      return;
+    }
+    setCharacterDialogue(null);
+    setDialogueLines([]);
+    setDialogueIndex(0);
+    setStory(`You finish talking with ${character?.name ?? "your companion"}. The trail feels a little less lonely now.`);
   };
 
   const choose = (choice: Choice) => {
@@ -453,7 +462,7 @@ export default function TrailQuest() {
     }
   };
 
-  const restart = () => { setChapter(0); setPlace("cabin"); setStory(chapters[0].text); setInventory([]); setEnding(null); setChoiceCount(0); setMetCharacters([]); setCharacterDialogue(null); setClues([]); setTrust(0); };
+  const restart = () => { setChapter(0); setPlace("cabin"); setStory(chapters[0].text); setInventory([]); setEnding(null); setChoiceCount(0); setMetCharacters([]); setCharacterDialogue(null); setDialogueLines([]); setDialogueIndex(0); setClues([]); setTrust(0); };
 
   return (
     <div className="space-y-3">
@@ -464,23 +473,17 @@ export default function TrailQuest() {
         {inventory.map((item) => <span key={item} className="rounded-full bg-secondary px-3 py-1">Found: {item}</span>)}
       </div>
 
-      <Stage canvasRef={ref} ratio="aspect-[4/3]" />
+      <div className="trail-main">\n        <div className="trail-scene">\n          <Stage canvasRef={ref} ratio="aspect-[4/3]">\n            {place === "cabin" && !characterDialogue && <button type="button" onClick={talkToCharacter} aria-label="Talk to Mara" className="absolute bottom-[18%] right-[13%] rounded-full border border-amber-200/60 bg-black/50 px-3 py-1.5 text-xs font-semibold text-amber-100 shadow-lg backdrop-blur-sm">Talk to Mara</button>}\n          </Stage>\n        </div>
       <div className="flex flex-wrap gap-2 text-xs">
         <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">🤝 Friends met: {metCharacters.length}</span>
         <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">🔎 Clues: {clues.length}</span>
         <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">💛 Trust: {trust}</span>
       </div>
-      {character && (
-        <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 to-card p-4 shadow-sm">
-          <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-background text-2xl">{character.emoji}</div>
-            <div className="min-w-0 flex-1">
-              <div className="font-semibold">{character.name} <span className="text-xs font-normal text-muted-foreground">· {character.role}</span></div>
-              <p className="mt-1 text-sm leading-5 text-muted-foreground">{metCharacters.includes(character.name) ? "Someone you have met before. They may have more to tell you." : "Someone is waiting here. Go say hello."}</p>
-              <Button className="mt-3" size="sm" onClick={talkToCharacter}>{metCharacters.includes(character.name) ? "Talk again" : `Meet ${character.name}`}</Button>
-            </div>
-          </div>
-          {characterDialogue && <p className="mt-3 rounded-xl bg-background/70 p-3 text-sm leading-6">{characterDialogue}</p>}
+      {characterDialogue && (
+        <div className="trail-dialogue" role="dialog" aria-label={`Dialogue with ${character?.name ?? "character"}`}>
+          <div className="trail-dialogue-name"><span className="trail-dialogue-dot" />{character?.name ?? "Someone"}</div>
+          <p>{characterDialogue}</p>
+          <Button size="sm" onClick={advanceDialogue}>{dialogueIndex < dialogueLines.length - 1 ? "Continue  ›" : "Finish conversation"}</Button>
         </div>
       )}
       <div className="rounded-2xl border border-border bg-card p-4">
@@ -489,20 +492,21 @@ export default function TrailQuest() {
         <p className="mt-2 text-xs text-muted-foreground">{locationText}</p>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-3">
-        {current.places.map((p) => (
-          <Button key={p.id} variant={p.id === place ? "default" : "secondary"} onClick={() => choosePlace(p.id)}>
-            Walk to {p.name}
+      <div className="trail-actions">
+        <div className="trail-actions-heading">{current.title}</div>
+        <p className="px-1 text-xs leading-5 text-muted-foreground">{placeData.description}</p>
+        {!characterDialogue && character && (
+          <Button variant="secondary" className="trail-action" onClick={talkToCharacter}>
+            <span className="trail-action-number">✦</span><span>Talk to {character.name}</span>
+          </Button>
+        )}
+        {!characterDialogue && current.choices.map((choice, index) => (
+          <Button key={choice.label} variant="outline" className="trail-action" onClick={() => choose(choice)}>
+            <span className="trail-action-number">{index + 1}</span><span>{choice.label}</span>
           </Button>
         ))}
+        <div className="trail-inventory"><strong>🎒 Keepsakes · {inventory.length}</strong><span>{inventory.length ? inventory.slice(-3).join(" · ") : "Your bag is empty"}</span></div>
       </div>
-
-      <div className="grid gap-2">
-        {current.choices.map((choice) => (
-          <Button key={choice.label} variant="outline" className="justify-start h-auto min-h-11 py-2 text-left whitespace-normal" onClick={() => choose(choice)}>
-            {choice.label}
-          </Button>
-        ))}
       </div>
 
       {ending && (
