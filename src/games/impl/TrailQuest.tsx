@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Hint, Stage, useGameCanvas } from "../kit";
 
-type Place = "cabin" | "creek" | "grove" | "greenhouse" | "ridge" | "cove" | "lighthouse";
+type Place = "cabin" | "creek" | "grove" | "greenhouse" | "ridge" | "cove" | "lighthouse" | "village" | "ruins" | "bridge" | "marsh";
 type Choice = { label: string; text: string; next?: Place | "ending"; item?: string };
 
 type Chapter = {
@@ -84,9 +84,54 @@ const chapters: Chapter[] = [
       { id: "ridge", name: "Cliff path", description: "The ridge trail is a thin line in the moonlight, winding all the way back to the trees." },
     ],
     choices: [
-      { label: "Turn the lamp toward the forest", text: "You turn the great lamp until its beam sweeps back over the trees you came through. For a moment, the whole trail is lit at once.", item: "lamp turned" },
-      { label: "Sit at the top and watch the sea", text: "You sit by the glass and let the light turn slowly around you. There is nowhere else you need to be right now.", next: "ending" },
-      { label: "Start back down, one step at a time", text: "You take the stairs back down, unhurried. The lantern in your hand feels lighter than when you started.", next: "ending" },
+      { label: "Read the keeper's hidden log", text: "Behind the lamp housing, you find a log sealed with wax. The keeper writes that the lighthouse was not broken: its light was deliberately hidden to protect something beneath the old village.", item: "keeper's log" },
+      { label: "Descend toward the drowned village", text: "A narrow stair behind the lamp room leads to a cliff path you could not see from below. Far out in the mist, rooftops glimmer beneath the tide.", next: "village" },
+      { label: "Turn the lamp toward the ruined arch", text: "You rotate the great lens. Its beam catches an arch on the far ridge, and symbols shine across the stone like writing under water.", next: "ruins", item: "light sigil" },
+    ],
+  },
+  {
+    title: "Chapter VI · The Village Beneath the Mist",
+    subtitle: "Some places are lost. Some are waiting.",
+    text: "The cliff path descends to a village half swallowed by the sea. Lanterns glow behind warped windows though no one should live here. A bell rings below the water, answering the lighthouse above.",
+    places: [
+      { id: "village", name: "Drowned village", description: "Old rooftops poke through silver mist. Warm lights blink in windows where the tide should be." },
+      { id: "bridge", name: "Rope bridge", description: "A swaying bridge crosses a black ravine. Small bells are tied along its ropes." },
+      { id: "marsh", name: "Glass marsh", description: "Still pools mirror the stars. Every ripple briefly shows a different sky." },
+    ],
+    choices: [
+      { label: "Knock on the lit cottage door", text: "The door opens before your knuckles touch it. Inside, a woman with a copper lantern studies your face as if she has been expecting you for years.", next: "bridge", item: "cottage token" },
+      { label: "Follow the underwater bell", text: "You kneel beside the tide pool and listen. The bell's rhythm matches the little brass bell in your pocket; the water parts into a narrow path.", next: "marsh" },
+      { label: "Search the old notice board", text: "Beneath layers of salt and paper, you find a map of the trail with one place crossed out: the Memory Vault.", item: "vault map" },
+    ],
+  },
+  {
+    title: "Chapter VII · The Bridge of Small Promises",
+    subtitle: "The trail remembers what you carry.",
+    text: "The bridge creaks above a ravine filled with drifting blue lights. Every bell tied to the ropes holds a tiny memory. The bridge will only settle when you choose which memory to carry forward.",
+    places: [
+      { id: "bridge", name: "Bell bridge", description: "Hundreds of little bells tremble in the wind, each one ringing a different note." },
+      { id: "marsh", name: "Glass marsh", description: "A path of flat stones crosses the marsh, but the reflections show steps that are not there." },
+      { id: "ruins", name: "Ruined arch", description: "A stone arch stands in the hillside, its carvings faintly lit by the lighthouse beam." },
+    ],
+    choices: [
+      { label: "Ring the bell that sounds like home", text: "The note is warm and familiar. The bridge stops swaying, and a line of blue lights forms a safe path to the far side.", item: "homeward note", next: "ruins" },
+      { label: "Leave a keepsake for someone you miss", text: "You leave one small thing on the rope. The wind carries a whisper across the ravine: 'A memory shared is not a memory lost.' Your step grows steadier.", item: "shared memory" },
+      { label: "Cross quietly and watch the reflections", text: "You move slowly, watching each reflected step until you notice the one that stays solid even when the water ripples.", next: "marsh" },
+    ],
+  },
+  {
+    title: "Chapter VIII · The Memory Vault",
+    subtitle: "At last, the mystery has a shape.",
+    text: "Behind the ruined arch is a round chamber full of floating glass lights. Each contains a memory from someone who once walked the Whispering Trail. At the center is an empty lantern-shaped space. The missing keeper has been gathering these memories to keep one promise alive.",
+    places: [
+      { id: "ruins", name: "Ruined arch", description: "Weathered stones carry carvings of a lantern, a bell, and a winding path." },
+      { id: "marsh", name: "Mirror marsh", description: "The still water reflects memories instead of faces. Look closely and the past looks back." },
+      { id: "lighthouse", name: "Keeper's lamp room", description: "The great lens turns overhead, casting a slow circle of light across the chamber entrance." },
+    ],
+    choices: [
+      { label: "Place the brass bell in the empty lantern", text: "The bell fits perfectly. A figure appears in the glass light: Keeper Elian, younger and smiling, standing beside a girl who looks like Mara. The mystery was never a monster; it was a promise to return the village's lost memories.", item: "restored bell", next: "ending" },
+      { label: "Use the light sigil to open every memory", text: "The sigil flares. Hundreds of memories rise like fireflies, and voices fill the vault with laughter, songs, and names. You have found a way to return what the tide took.", item: "memory constellation", next: "ending" },
+      { label: "Keep the vault sealed and ask the keeper why", text: "A quiet voice answers from behind the arch: 'Because some memories hurt before they heal.' You choose to let the keeper explain, rather than decide for everyone.", item: "keeper's truth", next: "ending" },
     ],
   },
 ];
@@ -96,6 +141,21 @@ const endings = [
   "The lighthouse fades behind you. The path feels familiar now, even though you know you have never walked it before.",
   "At the forest edge, the fireflies disappear one by one. You turn toward home feeling lighter than when you arrived.",
 ];
+
+type TrailCharacter = { name: string; role: string; emoji: string; greeting: string; secret: string; gift: string };
+const encounters: Partial<Record<Place, TrailCharacter>> = {
+  cabin: { name: "Mara", role: "the keeper's sister", emoji: "🧭", greeting: "You made it. I was beginning to think the trail had forgotten how to bring people here. My brother Elian went to the lighthouse three nights ago and never came back.", secret: "Elian used to ring the brass bell whenever the village was safe. The night he vanished, the bell rang from beneath the sea.", gift: "Mara gives you a torn page from Elian's notebook." },
+  creek: { name: "Pip", role: "a fox who collects lost things", emoji: "🦊", greeting: "Oh! A person. A real person. I thought tonight would be all fish and bad weather. Are you looking for something, or did something lose you?", secret: "Pip found a brass button near the water. It smells faintly of lamp oil and sea salt.", gift: "Pip nudges a brass button into your hand." },
+  grove: { name: "Nim", role: "a tiny lantern spirit", emoji: "✨", greeting: "Please don't chase the lights. I am the light. Well, one of them. The others are my cousins, and they are terrible at directions.", secret: "The fireflies are gathering around places where memories have gone missing. They are trying to show you the safest way.", gift: "Nim teaches you a firefly call that can reveal hidden paths." },
+  greenhouse: { name: "Rowan", role: "the night gardener", emoji: "🌿", greeting: "Mind the blue leaves; they bite when startled. I'm Rowan. I keep this greenhouse alive, though lately the flowers have been blooming with memories that aren't mine.", secret: "One flower repeats a phrase from the keeper's log: 'The light was hidden, not broken.'", gift: "Rowan gives you a moonseed that glows near hidden doors." },
+  ridge: { name: "Tamsin", role: "a wandering mapmaker", emoji: "🗺️", greeting: "Don't trust any map that claims this trail is straight. It bends around what people are not ready to find. I'm Tamsin, and I draw the bends.", secret: "The lighthouse beam reveals a second trail only when it passes over the ruined arch.", gift: "Tamsin marks the Memory Vault on your map." },
+  cove: { name: "Neri", role: "the last ferry keeper", emoji: "🛶", greeting: "Ferry's not running tonight. The tide has been carrying voices instead of boats. If you hear your name from the water, make sure you know who is saying it.", secret: "The underwater bell is not a warning. It is a signal that someone is waiting to be remembered.", gift: "Neri gives you a tideglass that shows footprints in wet sand." },
+  lighthouse: { name: "Keeper Elian", role: "the missing lighthouse keeper", emoji: "🕯️", greeting: "You followed the light all this way. I'm sorry I made the trail so difficult. I thought I could keep the village's memories safe by hiding them from the tide.", secret: "Elian hid the Memory Vault after a storm threatened to wash away the village's shared memories. The lighthouse went dark because he feared the vault would be found by someone who wanted to own those memories.", gift: "Elian entrusts you with the keeper's final key." },
+  village: { name: "Mara", role: "the keeper's sister", emoji: "🧭", greeting: "This is where we grew up. The tide took the streets, but not the sound of my brother laughing. I can still hear it when the fog is kind.", secret: "The cottage lights are memories trying to find their way home.", gift: "Mara gives you a cottage token that opens the bridge gate." },
+  bridge: { name: "Bellwright Odo", role: "a gentle bridge keeper", emoji: "🔔", greeting: "Every bell here was hung for someone. Some for a person who left, some for a person who returned, and a few for people who never got the chance.", secret: "The bell that sounds like home will calm the bridge. You will know it by the way it makes you feel, not by its pitch.", gift: "Odo gives you a little felt mallet so you can ring a bell without hurting it." },
+  marsh: { name: "Luma", role: "a memory-moth", emoji: "🦋", greeting: "I live in reflections. People think that means I live backwards. It only means I see the things they leave behind.", secret: "The marsh shows a true path when you stop trying to force the reflection to match the world.", gift: "Luma gives you a silver thread that can tie two memories together." },
+  ruins: { name: "Keeper Elian", role: "the keeper, at last", emoji: "🕯️", greeting: "I hoped someone kind would find the vault. I was wrong to decide that the village could not bear its own memories. I was frightened, and I called it protection.", secret: "The vault can be opened three ways: with the bell, with the lighthouse's light sigil, or by listening to the keeper's truth.", gift: "Elian gives you the final key and lets you choose what happens next." }
+};
 
 function drawTree(ctx: CanvasRenderingContext2D, x: number, baseY: number, scale: number, sway: number) {
   ctx.save();
@@ -116,11 +176,16 @@ export default function TrailQuest() {
   const [inventory, setInventory] = useState<string[]>([]);
   const [ending, setEnding] = useState<string | null>(null);
   const [choiceCount, setChoiceCount] = useState(0);
+  const [metCharacters, setMetCharacters] = useState<string[]>([]);
+  const [characterDialogue, setCharacterDialogue] = useState<string | null>(null);
+  const [clues, setClues] = useState<string[]>([]);
+  const [trust, setTrust] = useState(0);
   const transition = useRef(1);
 
   const current = chapters[chapter];
   const placeData = current.places.find((item) => item.id === place) ?? current.places[0];
   const locationText = useMemo(() => placeData.description, [placeData]);
+  const character = encounters[place];
 
   const ref = useGameCanvas(({ ctx, onFrame }) => {
     let t = 0;
@@ -279,11 +344,28 @@ export default function TrailQuest() {
 
   const choosePlace = (nextPlace: Place) => {
     setPlace(nextPlace);
+    setCharacterDialogue(null);
     const selected = current.places.find((item) => item.id === nextPlace);
     setStory(selected?.description ?? current.text);
   };
 
+  const talkToCharacter = () => {
+    if (!character) return;
+    const firstMeeting = !metCharacters.includes(character.name);
+    setMetCharacters((known) => known.includes(character.name) ? known : [...known, character.name]);
+    setCharacterDialogue(firstMeeting
+      ? `${character.greeting} ${character.secret}`
+      : `${character.name} smiles when they see you again. “Remember: ${character.secret}”`);
+    setStory(firstMeeting ? character.gift : `You spend a moment with ${character.name}. The trail feels a little less lonely now.`);
+    if (firstMeeting) {
+      setClues((known) => known.includes(character.gift) ? known : [...known, character.gift]);
+      setInventory((known) => known.includes(character.gift) ? known : [...known, character.gift]);
+    }
+    setTrust((value) => value + 1);
+  };
+
   const choose = (choice: Choice) => {
+    setCharacterDialogue(null);
     setChoiceCount((value) => value + 1);
     setStory(choice.text);
     let nextInventory = inventory;
@@ -295,11 +377,17 @@ export default function TrailQuest() {
       // A small but real "game" goal: gathering several keepsakes along the way earns a
       // distinct bonus ending instead of just the usual rotation — something to play toward,
       // not just click through.
-      setEnding(
-        nextInventory.length >= 3
-          ? `You walk home with ${nextInventory.length} small keepsakes from the trail — ${nextInventory.join(", ")} — each one a reason you stopped to look closer instead of just passing through.`
-          : endings[choiceCount % endings.length],
-      );
+      const hasBell = nextInventory.some((item) => item.toLowerCase().includes("bell"));
+      const hasTruth = nextInventory.some((item) => item.toLowerCase().includes("truth") || item.toLowerCase().includes("memory"));
+      const endingTitle = trust >= 4 && metCharacters.length >= 4 ? "The Trail Remembers You" : hasBell && hasTruth ? "A Promise Returned" : nextInventory.length >= 3 ? "Keeper of Small Things" : "A Quiet Return";
+      const endingText = trust >= 4 && metCharacters.length >= 4
+        ? `You return the village’s memories with help from ${metCharacters.join(", ")}. No one person owns the past anymore. The lighthouse shines again, not to warn people away, but to guide them home. You earned the ending: ${endingTitle}.`
+        : hasBell && hasTruth
+          ? `The bell rings, and the keeper finally tells the truth. Together, you return the memories to the people they belong to. The light comes back gently, one window at a time. You earned the ending: ${endingTitle}.`
+          : nextInventory.length >= 3
+            ? `You walk home carrying ${nextInventory.length} keepsakes — ${nextInventory.slice(0, 5).join(", ")}. You could not solve every mystery, but you left the trail kinder than you found it. You earned the ending: ${endingTitle}.`
+            : `${endings[choiceCount % endings.length]} The lighthouse still holds a few secrets, but the path has given you enough to begin again. You earned the ending: ${endingTitle}.`;
+      setEnding(endingText);
       return;
     }
     if (choice.next) {
@@ -308,7 +396,7 @@ export default function TrailQuest() {
     }
   };
 
-  const restart = () => { setChapter(0); setPlace("cabin"); setStory(chapters[0].text); setInventory([]); setEnding(null); setChoiceCount(0); };
+  const restart = () => { setChapter(0); setPlace("cabin"); setStory(chapters[0].text); setInventory([]); setEnding(null); setChoiceCount(0); setMetCharacters([]); setCharacterDialogue(null); setClues([]); setTrust(0); };
 
   return (
     <div className="space-y-3">
@@ -320,6 +408,24 @@ export default function TrailQuest() {
       </div>
 
       <Stage canvasRef={ref} ratio="aspect-[4/3]" />
+      <div className="flex flex-wrap gap-2 text-xs">
+        <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">🤝 Friends met: {metCharacters.length}</span>
+        <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">🔎 Clues: {clues.length}</span>
+        <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">💛 Trust: {trust}</span>
+      </div>
+      {character && (
+        <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-primary/10 to-card p-4 shadow-sm">
+          <div className="flex items-start gap-3">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-background text-2xl">{character.emoji}</div>
+            <div className="min-w-0 flex-1">
+              <div className="font-semibold">{character.name} <span className="text-xs font-normal text-muted-foreground">· {character.role}</span></div>
+              <p className="mt-1 text-sm leading-5 text-muted-foreground">{metCharacters.includes(character.name) ? "Someone you have met before. They may have more to tell you." : "Someone is waiting here. Go say hello."}</p>
+              <Button className="mt-3" size="sm" onClick={talkToCharacter}>{metCharacters.includes(character.name) ? "Talk again" : `Meet ${character.name}`}</Button>
+            </div>
+          </div>
+          {characterDialogue && <p className="mt-3 rounded-xl bg-background/70 p-3 text-sm leading-6">{characterDialogue}</p>}
+        </div>
+      )}
       <div className="rounded-2xl border border-border bg-card p-4">
         <div className="text-sm font-semibold">{current.subtitle}</div>
         <p className="mt-2 text-sm leading-6 text-muted-foreground">{story}</p>
@@ -349,7 +455,7 @@ export default function TrailQuest() {
           <Button className="mt-4" onClick={restart}>Walk the trail again</Button>
         </div>
       )}
-      <Hint>First-person, calm and interactive: choose where you walk, watch the scenery move, and let your choices shape the next chapter.</Hint>
+      <Hint>Explore slowly, meet the people who live along the trail, collect their keepsakes, and look for the truth behind the missing lighthouse keeper. The more people you help, the more of the story you can uncover.</Hint>
     </div>
   );
 }
