@@ -35,7 +35,7 @@ export const GAMES: GameDef[] = [
     featured: true,
     players: "Single player",
     objective: "Run as far as possible, switch lanes, jump barriers, slide under arches, and collect R coins.",
-    controls: "Swipe left/right to change lanes, up to jump, down to slide. Arrow keys or A/D/W/S also work.",
+    controls: "Swipe left/right to change lanes, up to jump, down to slide, or use the on-screen left/right/jump/slide buttons. Arrow keys or A/D/W/S also work.",
     tips: "Look ahead and switch lanes early. Jump barriers and slide under arches.",
     Component: lazy(() => import("./impl/Rushline")),
   },
