@@ -81,11 +81,11 @@ export default function ConnectFour() {
           <button
             key={i}
             onClick={() => play(i % COLS)}
-            className="grid aspect-square place-items-center rounded-full bg-muted/30 transition-colors hover:bg-primary/15"
+            className="grid aspect-square place-items-center rounded-full bg-blue-800 transition-colors hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500"
             aria-label={`Column ${(i % COLS) + 1}`}
           >
             <span
-              className={`block h-[78%] w-[78%] rounded-full ${v === 1 ? "bg-destructive" : v === 2 ? "bg-primary" : "bg-background/60"}`}
+              className={`block h-[78%] w-[78%] rounded-full border-2 border-black/20 shadow-inner ${v === 1 ? "bg-red-600 ring-2 ring-red-900/30" : v === 2 ? "bg-yellow-300 ring-2 ring-yellow-700/30" : "bg-slate-100"}`}
             />
           </button>
         ))}
