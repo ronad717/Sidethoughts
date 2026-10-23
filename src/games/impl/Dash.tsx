@@ -7,6 +7,12 @@ export default function Dash() {
   const [dead, setDead] = useState(false);
   const [round, setRound] = useState(0);
 
+  const restart = () => {
+    setScore(0);
+    setDead(false);
+    setRound((r) => r + 1);
+  };
+
   const canvasRef = useGameCanvas(({ canvas, ctx, size, onFrame, on }) => {
     let py = 0, vy = 0, grounded = true, over = false, dist = 0, speed = 0.42, t = 0;
     let obs: { x: number; w: number; h: number }[] = [];
@@ -72,9 +78,9 @@ export default function Dash() {
 
   return (
     <div>
-      <HUD score={score} best={best} label="Distance" onRestart={() => setRound((r) => r + 1)} />
+      <HUD score={score} best={best} label="Distance" onRestart={restart} />
       <Stage canvasRef={canvasRef}>
-        {dead && <Overlay title="Wiped out" sub={`Distance ${score}`} action="Run again" onAction={() => setRound((r) => r + 1)} />}
+        {dead && <Overlay title="Wiped out" sub={`Distance ${score}`} action="Run again" onAction={restart} />}
       </Stage>
       <Hint>Tap or press Space to jump. It gets faster the longer you last.</Hint>
     </div>
