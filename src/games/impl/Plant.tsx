@@ -410,7 +410,33 @@ export default function Plant() {
         <span className="rounded-full bg-secondary px-3 py-1">Moisture <b>{s.moisture}%</b></span>
         <span className="rounded-full bg-secondary px-3 py-1">Light <b>{s.sunlight}%</b></span>
       </div>
-      {!soilMode && <Stage canvasRef={ref} ratio="aspect-[4/3]" />}
+      {!soilMode && <Stage canvasRef={ref} ratio="aspect-[4/3]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-0 overflow-hidden">
+          <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" className="h-full w-full" role="presentation">
+            <defs>
+              <linearGradient id="plant-room-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#e9e5d5"/><stop offset="100%" stopColor="#c7d7bd"/></linearGradient>
+              <linearGradient id="plant-window" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#b9e5f1"/><stop offset="100%" stopColor="#79b8c9"/></linearGradient>
+            </defs>
+            <rect width="800" height="600" fill="url(#plant-room-wall)"/>
+            <rect x="42" y="42" width="716" height="480" rx="8" fill="#f1e6d1"/>
+            <rect x="72" y="65" width="330" height="250" rx="5" fill="#6e8c7f"/>
+            <rect x="83" y="76" width="308" height="228" fill="url(#plant-window)"/>
+            <path d="M237 76V304 M83 190H391" stroke="#f7f2df" strokeWidth="10"/>
+            <circle cx="650" cy="105" r="39" fill="#f4cc6b"/>
+            <path d="M0 505 Q200 480 400 505 T800 505V600H0Z" fill="#b89573"/>
+            <path d="M0 520H800" stroke="#8f7056" strokeWidth="9" opacity=".45"/>
+            <ellipse cx="400" cy="485" rx="116" ry="23" fill="#78543b"/>
+            <path d="M316 392H484L464 510Q400 535 336 510Z" fill="#c58d5e" stroke="#986747" strokeWidth="7"/>
+            <ellipse cx="400" cy="393" rx="84" ry="19" fill="#654832"/>
+            <path d="M400 395V280" stroke="#4b7b49" strokeWidth="13" strokeLinecap="round"/>
+            <path d="M397 350Q320 312 325 276Q370 278 397 328Z" fill="#5f9657"/>
+            <path d="M403 330Q472 293 476 256Q430 257 403 308Z" fill="#79a967"/>
+            <path d="M397 300Q350 262 364 232Q399 248 402 281Z" fill="#4e874b"/>
+            <path d="M405 282Q452 244 438 215Q408 235 400 264Z" fill="#79a967"/>
+            <path d="M400 284Q378 248 400 220Q423 248 400 284Z" fill="#609653"/>
+          </svg>
+        </div>
+      </Stage>}
       {soilMode && <div className="rounded-2xl border border-amber-700/30 bg-gradient-to-b from-amber-50 to-amber-200 p-4 text-amber-950 space-y-3">
         <h3 className="font-semibold">🔎 Soil workshop — get your hands dirty!</h3>
         <p className="text-sm">Add fertilizer, then drag your finger or mouse back and forth across the soil to mix it in. Tapping won't count as mixing.</p>
