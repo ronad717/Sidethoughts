@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HUD, Hint, Overlay, P, Stage, useBest, useGameCanvas } from "../kit";
 
 const N = 17;
@@ -9,12 +9,14 @@ export default function Snake() {
   const [dead, setDead] = useState(false);
   const [round, setRound] = useState(0);
 
+  useEffect(() => { setScore(0); setDead(false); }, [round]);
+
   const canvasRef = useGameCanvas(({ canvas, ctx, onFrame, on }) => {
     let snake = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }];
     let dir = { x: 1, y: 0 };
     let next = { x: 1, y: 0 };
     let food = { x: 12, y: 8 };
-    let acc = 0, step = 0.13, over = false, s = 0;
+    let acc = 0, step = 0.105, over = false, s = 0;
 
     const place = () => {
       let p;
@@ -27,6 +29,8 @@ export default function Snake() {
       if (dir.x === -x && dir.y === -y) return;
       next = { x, y };
     };
+
+    on(window, "snake-turn", (e: CustomEvent<{ x: number; y: number }>) => { turn(e.detail.x, e.detail.y); });
 
     on(window, "keydown", (e: KeyboardEvent) => {
       const k = e.key.toLowerCase();
@@ -60,7 +64,7 @@ export default function Snake() {
           } else {
             snake.unshift(head);
             if (head.x === food.x && head.y === food.y) {
-              s += 1; setScore(s); step = Math.max(0.06, step - 0.003); place();
+              s += 1; setScore(s); step = Math.max(0.052, step - 0.003); place();
             } else snake.pop();
           }
         }
@@ -90,7 +94,15 @@ export default function Snake() {
       <Stage canvasRef={canvasRef} ratio="aspect-square">
         {dead && <Overlay title="Game over" sub={`You ate ${score}`} action="Play again" onAction={() => setRound((r) => r + 1)} />}
       </Stage>
-      <Hint>Arrow keys / WASD on desktop, swipe on mobile.</Hint>
+      <div className="mx-auto mt-3 grid w-44 grid-cols-3 gap-2 sm:hidden" aria-label="Snake direction controls">
+        <span />
+        <button type="button" className="rounded-xl border border-border bg-secondary px-4 py-3 text-lg font-semibold active:scale-95" onClick={() => window.dispatchEvent(new CustomEvent("snake-turn", { detail: { x: 0, y: -1 } }))} aria-label="Move up">↑</button>
+        <span />
+        <button type="button" className="rounded-xl border border-border bg-secondary px-4 py-3 text-lg font-semibold active:scale-95" onClick={() => window.dispatchEvent(new CustomEvent("snake-turn", { detail: { x: -1, y: 0 } }))} aria-label="Move left">←</button>
+        <button type="button" className="rounded-xl border border-border bg-secondary px-4 py-3 text-lg font-semibold active:scale-95" onClick={() => window.dispatchEvent(new CustomEvent("snake-turn", { detail: { x: 0, y: 1 } }))} aria-label="Move down">↓</button>
+        <button type="button" className="rounded-xl border border-border bg-secondary px-4 py-3 text-lg font-semibold active:scale-95" onClick={() => window.dispatchEvent(new CustomEvent("snake-turn", { detail: { x: 1, y: 0 } }))} aria-label="Move right">→</button>
+      </div>
+      <Hint>Arrow keys / WASD, swipe on the board, or use the direction buttons.</Hint>
     </div>
   );
 }
