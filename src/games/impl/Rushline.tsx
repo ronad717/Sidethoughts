@@ -84,7 +84,7 @@ export default function Rushline() {
       const laneW = w / LANES;
       const targetX = laneW * (lane + 0.5);
       if (!laneX) laneX = targetX;
-      laneX += (targetX - laneX) * Math.min(1, dt * 12);
+      // Snap lane changes to the target immediately; smoothing made touch controls feel delayed.\n      laneX += (targetX - laneX) * Math.min(1, dt * 28);
 
       if (!over) {
         speed = 0.42 + Math.min(0.55, distance / 10000);
