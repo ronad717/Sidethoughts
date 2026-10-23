@@ -19,6 +19,8 @@ export default function Rushline() {
     let jump = 0;
     let slide = 0;
     let distance = 0;
+    let bonusScore = 0;
+    let lastScore = -1;
     let speed = 0.42;
     let spawn = 1.1; // a little breathing room before the first obstacle
     let coinSpawn = 0.25;
@@ -42,6 +44,14 @@ export default function Rushline() {
     const slideNow = () => {
       if (!over && jump <= 0 && slide <= 0) slide = SLIDE_DURATION;
     };
+
+    on(window, "rushline-control", (e: Event) => {
+      const action = (e as CustomEvent<string>).detail;
+      if (action === "left") moveLane(-1);
+      if (action === "right") moveLane(1);
+      if (action === "jump") jumpNow();
+      if (action === "slide") slideNow();
+    });
 
     on(window, "keydown", (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
@@ -79,7 +89,8 @@ export default function Rushline() {
       if (!over) {
         speed = 0.42 + Math.min(0.55, distance / 10000);
         distance += speed * dt * 300;
-        setScore(Math.floor(distance / 10));
+        const nextScore = Math.floor(distance / 10) + bonusScore;
+        if (nextScore !== lastScore) { lastScore = nextScore; setScore(nextScore); }
 
         if (jump > 0) { jump -= dt; if (jump <= 0) bump = 0.14; }
         if (slide > 0) { slide -= dt; if (slide <= 0) bump = 0.1; }
@@ -123,7 +134,7 @@ export default function Rushline() {
           if (hitY && sameLane && !safeJump && !safeSlide) {
             over = true;
             setDead(true);
-            submitBest(Math.floor(distance / 10));
+            submitBest(Math.floor(distance / 10) + bonusScore);
           }
         });
 
@@ -131,7 +142,11 @@ export default function Rushline() {
           if (coin.taken) return;
           if (coin.lane === lane && Math.abs(coin.y - playerY) < 70) {
             coin.taken = true;
-            setScore((value) => value + 25);
+            bonusScore += 25;
+            for (let i = 0; i < 7; i++) dust.push({ x: laneW * (coin.lane + 0.5), y: coin.y, vx: (Math.random() - 0.5) * 100, vy: (Math.random() - 0.5) * 90, life: 1 });
+            const nextScore = Math.floor(distance / 10) + bonusScore;
+            lastScore = nextScore;
+            setScore(nextScore);
           }
         });
       }
@@ -178,6 +193,7 @@ export default function Rushline() {
       ctx.lineWidth = 3;
       ctx.setLineDash([26, 24]);
       const roadOffset = (distance * 0.8) % 50;
+      ctx.lineDashOffset = -roadOffset;
       for (let i = 1; i < LANES; i++) {
         const xTop = w * (0.4 + i * 0.1);
         const xBottom = w * (0.16 + i * 0.17);
@@ -187,7 +203,7 @@ export default function Rushline() {
         ctx.stroke();
       }
       ctx.setLineDash([]);
-      void roadOffset;
+      ctx.lineDashOffset = 0;
 
       const scaleAt = (y: number) => 0.32 + Math.max(0, Math.min(1, y / h)) * 0.9;
 
@@ -256,28 +272,64 @@ export default function Rushline() {
       });
       ctx.globalAlpha = 1;
 
-      // Player, with a real shadow anchoring it to the road and a squash/stretch pop on
-      // landing so jumps and slides give clear, readable feedback instead of feeling inert.
+      // A readable little runner with an animated stride, scarf, face and grounded shadow.
       const jumpT = jump > 0 ? jump / JUMP_DURATION : 0;
-      const py = h * 0.78 - (jumpT > 0 ? Math.sin(jumpT * Math.PI) * h * 0.2 : 0);
+      const jumpLift = jumpT > 0 ? Math.sin(jumpT * Math.PI) * h * 0.2 : 0;
+      const py = h * 0.78 - jumpLift;
+      const running = Math.sin(distance * 0.075);
+      const armSwing = Math.sin(distance * 0.075) * (slide > 0 ? 2 : 8);
+      const legSwing = Math.sin(distance * 0.075) * (slide > 0 ? 2 : 10);
       const squash = bump > 0 ? 1 - (bump / 0.14) * 0.16 : 1;
-      const playerH = (slide > 0 ? 40 : 74) * squash;
-      const playerW = 44 / squash;
+      const sliding = slide > 0;
+      const bodyTop = py + (sliding ? 13 : 14);
+      const bodyH = (sliding ? 24 : 34) * squash;
+      const bodyW = sliding ? 43 : 31;
+      const footY = bodyTop + bodyH + (sliding ? 1 : 5);
 
-      ctx.fillStyle = "rgba(20,30,28,0.25)";
+      ctx.fillStyle = "rgba(20,30,28,0.28)";
       ctx.beginPath();
-      ctx.ellipse(laneX, h * 0.78 + 40, 22, 7, 0, 0, Math.PI * 2);
+      ctx.ellipse(laneX, h * 0.78 + 40, 23 + jumpLift * 0.04, 7, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = P.purple;
-      ctx.beginPath();
-      ctx.roundRect(laneX - playerW / 2, py, playerW, playerH, 14);
-      ctx.fill();
-      ctx.fillStyle = "#f0d0b8";
-      ctx.beginPath();
-      ctx.arc(laneX, py - 8, 15, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.save();
+      ctx.translate(laneX, py);
+      if (sliding) ctx.rotate(-0.08);
+      // Legs and bright trainers.
+      ctx.strokeStyle = "#273a4c"; ctx.lineWidth = sliding ? 7 : 8; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-7, footY - py); ctx.lineTo(-10 - legSwing * 0.45, footY - py + (sliding ? 4 : 15)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(7, footY - py); ctx.lineTo(10 + legSwing * 0.45, footY - py + (sliding ? 4 : 15)); ctx.stroke();
+      ctx.fillStyle = "#f5c66d";
+      ctx.beginPath(); ctx.roundRect(-20 - legSwing * 0.45, footY - py + (sliding ? 2 : 12), 17, 7, 3); ctx.fill();
+      ctx.beginPath(); ctx.roundRect(3 + legSwing * 0.45, footY - py + (sliding ? 2 : 12), 17, 7, 3); ctx.fill();
+      // Arms swing in opposition to the stride.
+      ctx.strokeStyle = "#f0c4a3"; ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.moveTo(-bodyW * .34, bodyTop - py + 8); ctx.lineTo(-bodyW * .65 - armSwing * .25, bodyTop - py + 20 + armSwing); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bodyW * .34, bodyTop - py + 8); ctx.lineTo(bodyW * .65 + armSwing * .25, bodyTop - py + 20 - armSwing); ctx.stroke();
+      // Jacket with a contrasting center zip and shoulder panels.
+      ctx.fillStyle = "#7251a5";
+      ctx.beginPath(); ctx.roundRect(-bodyW / 2, bodyTop - py, bodyW, bodyH, 10); ctx.fill();
+      ctx.fillStyle = "#a78bfa"; ctx.fillRect(-bodyW / 2 + 4, bodyTop - py + 4, 6, bodyH * .48);
+      ctx.strokeStyle = "#eadffb"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, bodyTop - py + 5); ctx.lineTo(0, bodyTop - py + bodyH - 5); ctx.stroke();
+      // Scarf flutters with the running speed.
+      ctx.fillStyle = "#ef6f91";
+      ctx.beginPath(); ctx.moveTo(4, bodyTop - py + 3); ctx.lineTo(18 + running * 5, bodyTop - py + 7); ctx.lineTo(13 + running * 7, bodyTop - py + 18); ctx.lineTo(2, bodyTop - py + 12); ctx.closePath(); ctx.fill();
+      // Head, hair, eyes and smile.
+      const headY = sliding ? bodyTop - py + 1 : bodyTop - py - 8;
+      ctx.fillStyle = "#f0c4a3"; ctx.beginPath(); ctx.arc(0, headY, sliding ? 12 : 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#382a35"; ctx.beginPath(); ctx.arc(0, headY - 3, 13, Math.PI, Math.PI * 2); ctx.lineTo(12, headY + 1); ctx.quadraticCurveTo(4, headY - 3, -10, headY + 2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#33252b";
+      ctx.beginPath(); ctx.arc(-4, headY + 1, 1.3, 0, Math.PI * 2); ctx.arc(4, headY + 1, 1.3, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#9d554d"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, headY + 4, 3.5, .2, Math.PI - .2); ctx.stroke();
+      ctx.restore();
 
+      // Little speed streaks make acceleration and jumps feel more alive.
+      if (!sliding && (jump > 0 || speed > 0.65)) {
+        ctx.strokeStyle = "rgba(255,255,255,0.48)"; ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          const streakY = py + 20 + i * 13;
+          ctx.beginPath(); ctx.moveTo(laneX - 34 - i * 4, streakY); ctx.lineTo(laneX - 25 - i * 4, streakY - 5); ctx.stroke();
+        }
+      }
       if (jump > 0 && Math.random() < 0.4) dust.push({ x: laneX, y: h * 0.78 + 38, vx: (Math.random() - 0.5) * 30, vy: -10, life: 1 });
     });
   }, [round]);
@@ -289,7 +341,7 @@ export default function Rushline() {
         best={best}
         onRestart={() => { setDead(false); setScore(0); setRound((value) => value + 1); }}
       />
-      <Stage canvasRef={ref}>
+      <Stage canvasRef={ref} ratio="aspect-[3/4] sm:aspect-[4/3] landscape:aspect-[16/9]">
         {dead && (
           <Overlay
             title="Run over"
@@ -299,7 +351,19 @@ export default function Rushline() {
           />
         )}
       </Stage>
-      <Hint>Switch lanes, jump barriers (↑ / W), duck under arches (↓ / S), and collect the R coins. Swipe on mobile or use A/D + W/S.</Hint>
+      <div className="mt-3 grid grid-cols-4 gap-2 sm:max-w-xl sm:mx-auto" aria-label="Runner touch controls">
+        {[
+          ["left", "←", "Move left"],
+          ["jump", "↑", "Jump"],
+          ["slide", "↓", "Slide"],
+          ["right", "→", "Move right"],
+        ].map(([action, icon, label]) => (
+          <button key={action} type="button" aria-label={label} onClick={() => window.dispatchEvent(new CustomEvent("rushline-control", { detail: action }))} className="min-h-12 rounded-xl border border-border bg-secondary px-2 py-2 text-sm font-semibold text-secondary-foreground active:scale-95 active:bg-primary/15 touch-manipulation">
+            <span className="block text-lg leading-5">{icon}</span><span className="text-[11px]">{label}</span>
+          </button>
+        ))}
+      </div>
+      <Hint>Swipe to change lanes, swipe up to jump barriers, and swipe down to duck under arches. You can also use the buttons above or arrow keys / WASD. Collect R coins for bonus points.</Hint>
     </div>
   );
 }
