@@ -243,8 +243,8 @@ export default function Plant() {
       }
       if (y > r.height * 0.56 && x > left && x < right) {
         setMessage(
-          currentS.moisture > 70 ? "The soil feels cool and damp."
-            : currentS.moisture < 35 ? "The soil feels dry and crumbly."
+          stateRef.current.moisture > 70 ? "The soil feels cool and damp."
+            : stateRef.current.moisture < 35 ? "The soil feels dry and crumbly."
               : "The soil feels slightly moist.",
         );
       }
