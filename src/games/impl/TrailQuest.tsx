@@ -325,6 +325,63 @@ export default function TrailQuest() {
         ctx.fillStyle="#ffe98a"; ctx.beginPath(); ctx.arc(x,y,2.1,0,Math.PI*2); ctx.fill();
       }
 
+      // Animated mist drifts at different depths, adding movement without making the scene busy.
+      for (let i = 0; i < 5; i++) {
+        const drift = ((t * (7 + i * 2) + i * 173) % (w + 240)) - 120;
+        const fogY = h * (0.49 + i * 0.075);
+        const fog = ctx.createLinearGradient(drift - 150, fogY, drift + 150, fogY + 10);
+        fog.addColorStop(0, "rgba(190,210,202,0)");
+        fog.addColorStop(0.5, "rgba(190,210,202,0.075)");
+        fog.addColorStop(1, "rgba(190,210,202,0)");
+        ctx.fillStyle = fog;
+        ctx.beginPath();
+        ctx.ellipse(drift, fogY + Math.sin(t + i) * 3, 155 + i * 10, 13 + i * 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // A small figure waits in the distance at story locations where someone can be met.
+      // The figure gently shifts as if breathing, so characters feel present in the world.
+      if (encounters[place]) {
+        const cx = place === "lighthouse" ? w * 0.36 : w * 0.73;
+        const ground = h * (place === "lighthouse" ? 0.71 : 0.77);
+        const breathe = Math.sin(t * 1.8) * 1.8;
+        ctx.save();
+        ctx.globalAlpha = 0.82;
+        ctx.fillStyle = "rgba(10,17,20,0.88)";
+        ctx.beginPath();
+        ctx.ellipse(cx, ground - 27 + breathe, 10, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(cx - 13, ground - 15 + breathe);
+        ctx.quadraticCurveTo(cx - 20, ground + 4, cx - 15, ground + 7);
+        ctx.lineTo(cx + 15, ground + 7);
+        ctx.quadraticCurveTo(cx + 20, ground + 4, cx + 13, ground - 15 + breathe);
+        ctx.closePath();
+        ctx.fill();
+        const halo = ctx.createRadialGradient(cx, ground - 25, 1, cx, ground - 25, 30);
+        halo.addColorStop(0, "rgba(255,218,139,0.17)");
+        halo.addColorStop(1, "rgba(255,218,139,0)");
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(cx, ground - 25, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // A few leaves float past the camera, moving at different speeds for depth.
+      for (let i = 0; i < 7; i++) {
+        const x = ((i * 137 + t * (12 + i * 1.7)) % (w + 40)) - 20;
+        const y = h * (0.28 + ((i * 19) % 52) / 100) + Math.sin(t * 1.2 + i) * 12;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.sin(t + i) * 0.8);
+        ctx.fillStyle = i % 2 ? "rgba(139,169,119,0.52)" : "rgba(193,164,104,0.48)";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 5, 2.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
       // First-person lantern and hands.
       ctx.fillStyle="#9c6e4d"; ctx.beginPath(); ctx.ellipse(w*.37,h*.95,52,25,-.18,0,Math.PI*2); ctx.ellipse(w*.63,h*.95,52,25,.18,0,Math.PI*2); ctx.fill();
       ctx.fillStyle="#8a633f"; ctx.roundRect(w*.455,h*.78,w*.09,h*.15,12); ctx.fill();
