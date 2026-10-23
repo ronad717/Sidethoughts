@@ -157,6 +157,43 @@ const encounters: Partial<Record<Place, TrailCharacter>> = {
   ruins: { name: "Keeper Elian", role: "the keeper, at last", emoji: "🕯️", greeting: "I hoped someone kind would find the vault. I was wrong to decide that the village could not bear its own memories. I was frightened, and I called it protection.", secret: "The vault can be opened three ways: with the bell, with the lighthouse's light sigil, or by listening to the keeper's truth.", gift: "Elian gives you the final key and lets you choose what happens next." }
 };
 
+type ItemInteraction = { action: string; result: string; reward?: string; clue?: string };
+
+function getItemInteraction(item: string, place: Place): ItemInteraction | null {
+  const name = item.toLowerCase();
+  if (place === "lighthouse" && (name.includes("journal") || name.includes("notebook") || name.includes("keeper's log"))) {
+    return { action: "Compare notes with the keeper's log", result: "The torn notes fit the keeper's log. Together they reveal a hidden stair beneath the ruined arch, and a pencilled warning: the vault opens for a choice, not a key.", reward: "keeper's route", clue: "Elian planned a hidden route from the lighthouse to the Memory Vault." };
+  }
+  if (place === "greenhouse" && name.includes("moonseed")) {
+    return { action: "Plant the moonseed", result: "The seed takes root immediately. Silver vines curl around a forgotten floor tile and lift it, revealing a small glass key.", reward: "glass key", clue: "The greenhouse was built over an older passage." };
+  }
+  if (place === "village" && name.includes("greenhouse key")) {
+    return { action: "Unlock the cottage cellar", result: "The key turns with a soft click. The cellar is dry despite the tide, and a map on the wall marks the bell bridge as the safest crossing.", reward: "cellar map", clue: "The cottage cellar contains a safe route to the bell bridge." };
+  }
+  if (place === "cove" && name.includes("tideglass")) {
+    return { action: "Look through the tideglass", result: "Footprints appear in the wet sand, leading from the water to a half-buried ferry post. Under it, you find a token stamped with the lighthouse symbol.", reward: "ferry token", clue: "Someone walked out of the sea and toward the village recently." };
+  }
+  if (place === "cove" && name.includes("brass bell")) {
+    return { action: "Ring the brass bell", result: "Its note travels beneath the waves. A line of pale lights rises from the water, showing a safe path toward the lighthouse stairs.", reward: "undertow charm", clue: "The underwater bell is a signal, not a warning." };
+  }
+  if (place === "bridge" && (name.includes("mallet") || name.includes("homeward note"))) {
+    return { action: name.includes("mallet") ? "Ring the bridge bells gently" : "Play the homeward note", result: "The bells answer one by one until the bridge settles. A hidden latch opens on the far post, revealing a small silver thread.", reward: "silver thread", clue: "The bridge responds to memories offered freely." };
+  }
+  if (place === "ruins" && (name.includes("light sigil") || name.includes("vault map") || name.includes("keeper's route") || name.includes("cellar map"))) {
+    return { action: "Match your clue to the ruined arch", result: "The marks line up. The arch glows, and a seam appears in the stone: the Memory Vault is real, and the keeper left the final decision to whoever found it.", reward: "vault seal", clue: "The vault can be opened, but its memories must be returned by choice." };
+  }
+  if (place === "marsh" && (name.includes("silver thread") || name.includes("moon stone"))) {
+    return { action: "Use the keepsake on the still water", result: "The reflection stops moving even as the wind stirs the marsh. A line of stepping stones appears, pointing toward the ruined arch.", reward: "mirror path", clue: "The marsh reveals a path when you stop forcing the reflection." };
+  }
+  if (place === "creek" && name.includes("brass button")) {
+    return { action: "Fit the button into the carved tree", result: "The button fits a tiny hollow in an old tree. A panel clicks open, holding a small iron key wrapped in oilcloth.", reward: "iron key", clue: "Someone marked this trail long before the lighthouse went dark." };
+  }
+  if (place === "grove" && (name.includes("firefly") || name.includes("moonseed"))) {
+    return { action: "Call to the fireflies", result: "The fireflies gather into an arrow above a narrow path you had missed. They leave one glowing mote in your palm.", reward: "firefly mote", clue: "The lights gather around places where memories are missing." };
+  }
+  return null;
+}
+
 function drawTree(ctx: CanvasRenderingContext2D, x: number, baseY: number, scale: number, sway: number) {
   ctx.save();
   ctx.translate(x + sway, baseY);
@@ -173,7 +210,7 @@ export default function TrailQuest() {
   const [chapter, setChapter] = useState(0);
   const [place, setPlace] = useState<Place>("cabin");
   const [story, setStory] = useState(chapters[0].text);
-  const [inventory, setInventory] = useState<string[]>([]);
+  const [inventory, setInventory] = useState<string[]>([]);\n  const [usedItems, setUsedItems] = useState<string[]>([]);
   const [ending, setEnding] = useState<string | null>(null);
   const [choiceCount, setChoiceCount] = useState(0);
   const [metCharacters, setMetCharacters] = useState<string[]>([]);
@@ -457,7 +494,24 @@ export default function TrailQuest() {
     }
   };
 
-  const restart = () => { setChapter(0); setPlace("cabin"); setStory(chapters[0].text); setInventory([]); setEnding(null); setChoiceCount(0); setMetCharacters([]); setCharacterDialogue(null); setDialogueLines([]); setDialogueIndex(0); setClues([]); setTrust(0); };
+  const useItem = (item: string) => {
+    const interaction = getItemInteraction(item, place);
+    if (!interaction) return;
+    const interactionId = `${place}:${item}`;
+    if (usedItems.includes(interactionId)) return;
+    setUsedItems((used) => [...used, interactionId]);
+    setStory(interaction.result);
+    setCharacterDialogue(null);
+    if (interaction.reward) {
+      setInventory((known) => known.includes(interaction.reward!) ? known : [...known, interaction.reward!]);
+    }
+    if (interaction.clue) {
+      setClues((known) => known.includes(interaction.clue!) ? known : [...known, interaction.clue!]);
+    }
+    setTrust((value) => value + 1);
+  };
+
+  const restart = () => { setChapter(0); setPlace("cabin"); setStory(chapters[0].text); setInventory([]); setUsedItems([]); setEnding(null); setChoiceCount(0); setMetCharacters([]); setCharacterDialogue(null); setDialogueLines([]); setDialogueIndex(0); setClues([]); setTrust(0); };
 
   return (
     <div className="space-y-3 trail-game">
@@ -504,7 +558,28 @@ export default function TrailQuest() {
             <span className="trail-action-number">{index + 1}</span><span>{choice.label}</span>
           </Button>
         ))}
-        <div className="trail-inventory"><strong>🎒 Keepsakes · {inventory.length}</strong><span>{inventory.length ? inventory.slice(-3).join(" · ") : "Your bag is empty"}</span></div>
+        <div className="trail-inventory">
+          <strong>🎒 Inventory · {inventory.length}</strong>
+          {inventory.length === 0 ? <span>Your bag is empty. Talk to people and explore to find useful things.</span> : (
+            <div className="flex flex-col gap-2 mt-1">
+              {inventory.map((item) => {
+                const interaction = getItemInteraction(item, place);
+                const alreadyUsed = usedItems.includes(`${place}:${item}`);
+                return (
+                  <div key={item} className="rounded-lg border border-border/70 p-2">
+                    <div className="font-medium text-foreground">{item}</div>
+                    {interaction && (
+                      <Button size="sm" variant="outline" className="mt-2 h-auto min-h-9 w-full whitespace-normal text-left" disabled={alreadyUsed} onClick={() => useItem(item)}>
+                        {alreadyUsed ? "Used here ✓" : `Use here: ${interaction.action}`}
+                      </Button>
+                    )}
+                    {!interaction && <span className="mt-1 block text-[11px]">No use here — try another location.</span>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
       </div>
 
