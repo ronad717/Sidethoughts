@@ -202,7 +202,7 @@ export default function Plant() {
     if (type === "feed" && !can("feed", 120000)) return;
 
     setS((v) => {
-      if (type === "water") return { ...v, moisture: Math.min(100, v.moisture + 30), health: Math.min(100, v.health + 2), growth: Math.min(1, v.growth + 0.09), water: now };
+      if (type === "water") return { ...v, moisture: Math.min(100, v.moisture + 30), health: Math.min(100, v.health + 2), growth: Math.min(1, (v.growth ?? 0.12) + 0.09), water: now };
       if (type === "mist") return { ...v, moisture: Math.min(100, v.moisture + 10), health: Math.min(100, v.health + 1), mist: now };
       if (type === "sun") return { ...v, sunlight: Math.min(100, v.sunlight + 20), health: Math.min(100, v.health + 2) };
       if (type === "dim") return { ...v, sunlight: Math.max(0, v.sunlight - 20) };
@@ -289,6 +289,18 @@ export default function Plant() {
       ctx.strokeStyle = "#77958e";
       ctx.lineWidth = 5;
       ctx.strokeRect(w * 0.09, h * 0.13, w * 0.45, h * 0.42);
+      ctx.strokeStyle = "rgba(255,255,255,.65)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.315, h * 0.13);
+      ctx.lineTo(w * 0.315, h * 0.55);
+      ctx.moveTo(w * 0.09, h * 0.34);
+      ctx.lineTo(w * 0.54, h * 0.34);
+      ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.12)";
+      ctx.fillRect(w * 0.06, h * 0.82, w * 0.88, h * 0.08);
+      ctx.fillStyle = "rgba(60,42,30,.22)";
+      ctx.fillRect(w * 0.06, h * 0.80, w * 0.88, h * 0.025);
 
       ctx.fillStyle = `rgba(255, 218, 92, ${0.25 + brightness * 0.75})`;
       ctx.beginPath();
@@ -371,7 +383,7 @@ export default function Plant() {
         ctx.fill();
       });
     });
-  }, [currentS.health, currentS.sunlight, currentS.angle, currentS.water, currentS.mist, currentS.species]);
+  }, []);
 
   if (!plant) {
     return (
