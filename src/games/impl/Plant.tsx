@@ -440,8 +440,8 @@ export default function Plant() {
           {now - s.water < 2200 && <div className="absolute inset-x-0 top-[28%] bottom-[28%]">
             {Array.from({ length: 14 }, (_, i) => <span key={i} className="absolute h-5 w-1 rounded-full bg-sky-300/90 shadow-sm" style={{ left: `${25 + ((i * 17) % 50)}%`, top: `${(i * 23) % 65}%`, animation: "plant-fall .65s linear infinite", animationDelay: `${(i % 7) * -0.09}s` }} />)}
           </div>}
-          {now - s.mist < 2400 && <div className="absolute inset-x-[25%] top-[30%] h-[38%]">
-            {Array.from({ length: 12 }, (_, i) => <span key={i} className="absolute h-8 w-8 rounded-full bg-white/45 blur-md" style={{ left: `${(i * 29) % 75}%`, top: `${(i * 19) % 65}%`, animation: "plant-mist 1.8s ease-out infinite", animationDelay: `${(i % 6) * -0.2}s` }} />)}
+          {now - s.mist < 5000 && <div className="absolute inset-x-[12%] top-[18%] h-[58%]">
+            {Array.from({ length: 22 }, (_, i) => <span key={i} className="absolute rounded-full bg-white/65 blur-[2px] shadow-[0_0_18px_rgba(255,255,255,.7)]" style={{ width: `${22 + (i % 4) * 9}px`, height: `${18 + (i % 3) * 8}px`, left: `${(i * 29) % 90}%`, top: `${(i * 19) % 85}%`, animation: "plant-mist 2.8s ease-out infinite", animationDelay: `${(i % 8) * -0.25}s` }} />)}
           </div>}
           <div className="absolute inset-0 transition-colors duration-700" style={{ backgroundColor: s.sunlight >= 75 ? "rgba(255,235,150,.14)" : s.sunlight <= 25 ? "rgba(12,20,42,.38)" : "transparent" }} />
         </div>
@@ -474,10 +474,10 @@ export default function Plant() {
         <Button onClick={() => act("mist")} disabled={!can("mist", 20000)}><Wind className="w-4 h-4 mr-1" />Mist</Button>
         <Button onClick={() => act("sun")}><Sun className="w-4 h-4 mr-1" />More light</Button>
         <Button onClick={() => act("dim")}><Moon className="w-4 h-4 mr-1" />Less light</Button>
-        <Button onClick={() => setSpotMode(v => !v)}><MapPin className="w-4 h-4 mr-1" />Change spot</Button>
+        <Button onClick={() => { setSpotMode(v => !v); setMessage(spotMode ? "Back to caring for your plant." : "Choose a spot below to move your plant."); }}><MapPin className="w-4 h-4 mr-1" />Change spot</Button>
         <Button onClick={() => { setSoilMode(true); setMessage("Zoomed into the soil! Sprinkle fertilizer, mix it in, then finish feeding."); }} disabled={!can("feed", 120000)}><Leaf className="w-4 h-4 mr-1" />Feed</Button>
       </div>}
-      {spotMode && !soilMode && <div className="rounded-2xl border border-border bg-gradient-to-br from-emerald-50 to-sky-100 p-3 text-slate-800 space-y-2"><h3 className="font-semibold">Where should your plant live?</h3><div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{[{x:0.28,label:"Sunny window",emoji:"☀️"},{x:0.45,label:"Bookshelf",emoji:"📚"},{x:0.64,label:"Plant stand",emoji:"🪴"},{x:0.76,label:"Cozy corner",emoji:"🪟"}].map(spot => <Button key={spot.label} variant="secondary" onClick={() => { setS(v => ({...v,potX:spot.x,angle:0})); potXRef.current=spot.x; setSpotMode(false); setMessage(`You moved your plant to the ${spot.label.toLowerCase()}.`); }}>{spot.emoji} {spot.label}</Button>)}</div></div>}
+      {spotMode && !soilMode && <div className="relative z-30 rounded-2xl border-2 border-emerald-600 bg-gradient-to-br from-emerald-50 to-sky-100 p-3 text-slate-800 shadow-lg space-y-2"><h3 className="font-semibold">Where should your plant live?</h3><div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{[{x:0.28,label:"Sunny window",emoji:"☀️"},{x:0.45,label:"Bookshelf",emoji:"📚"},{x:0.64,label:"Plant stand",emoji:"🪴"},{x:0.76,label:"Cozy corner",emoji:"🪟"}].map(spot => <Button key={spot.label} variant="secondary" onClick={() => { setS(v => ({...v,potX:spot.x,angle:0})); potXRef.current=spot.x; setSpotMode(false); setMessage(`You moved your plant to the ${spot.label.toLowerCase()}.`); }}>{spot.emoji} {spot.label}</Button>)}</div></div>}
       <div className="rounded-xl border border-border p-3 text-sm">{message}</div>
       <Hint>Your plant begins as a tiny sprout and grows with watering and time. More light brightens the room; Less light dims it. Change spot lets you choose a new home for your plant. Feed opens a soil workshop where you must drag back and forth to mix the fertilizer yourself.</Hint>
     </div>
