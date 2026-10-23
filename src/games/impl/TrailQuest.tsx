@@ -379,28 +379,59 @@ export default function TrailQuest() {
         ctx.fill();
       }
 
-      // Mara is a visible character in the world, waiting beside the cabin.
-      if (place === "cabin") {
-        const mx = w * 0.72;
-        const foot = h * 0.69;
-        const breathe = Math.sin(t * 1.7) * 1.6;
+      // Draw the character for the current location directly into the world.
+      // Each one has a distinct silhouette and a gentle idle animation.
+      const npc = encounters[place];
+      if (npc) {
+        const mx = w * 0.73;
+        const foot = h * 0.70;
+        const breathe = Math.sin(t * 1.7) * 1.8;
+        const bob = Math.sin(t * 2.1) * 2.4;
         ctx.save();
-        const lanternGlow = ctx.createRadialGradient(mx + 19, foot - 31 + breathe, 2, mx + 19, foot - 31 + breathe, 48);
-        lanternGlow.addColorStop(0, "rgba(255,205,104,0.36)");
-        lanternGlow.addColorStop(1, "rgba(255,205,104,0)");
-        ctx.fillStyle = lanternGlow; ctx.beginPath(); ctx.arc(mx + 19, foot - 31 + breathe, 48, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#201f2b";
-        ctx.beginPath(); ctx.ellipse(mx - 8, foot - 3, 7, 4, -.12, 0, Math.PI * 2); ctx.ellipse(mx + 8, foot - 3, 7, 4, .12, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#53616a";
-        ctx.beginPath(); ctx.moveTo(mx - 12, foot - 37 + breathe); ctx.quadraticCurveTo(mx - 20, foot - 13, mx - 15, foot - 5); ctx.lineTo(mx + 15, foot - 5); ctx.quadraticCurveTo(mx + 20, foot - 14, mx + 12, foot - 37 + breathe); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#b66f49"; ctx.beginPath(); ctx.arc(mx, foot - 47 + breathe, 11, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#613a32"; ctx.beginPath(); ctx.arc(mx, foot - 51 + breathe, 12, Math.PI, Math.PI * 2); ctx.lineTo(mx + 11, foot - 43 + breathe); ctx.quadraticCurveTo(mx + 3, foot - 49 + breathe, mx - 10, foot - 41 + breathe); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = "#b66f49"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(mx + 7, foot - 32 + breathe); ctx.lineTo(mx + 18, foot - 29 + breathe); ctx.stroke();
-        ctx.fillStyle = "#f4d37e"; ctx.fillRect(mx + 14, foot - 37 + breathe, 10, 13);
-        ctx.strokeStyle = "#b99558"; ctx.lineWidth = 1.5; ctx.strokeRect(mx + 14, foot - 37 + breathe, 10, 13);
+        ctx.translate(0, bob);
+        const glow = ctx.createRadialGradient(mx + 17, foot - 30 + breathe, 2, mx + 17, foot - 30 + breathe, place === "grove" || place === "marsh" ? 60 : 45);
+        glow.addColorStop(0, place === "grove" || place === "marsh" ? "rgba(154,225,188,0.38)" : "rgba(255,205,104,0.30)");
+        glow.addColorStop(1, "rgba(255,205,104,0)");
+        ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(mx + 17, foot - 30 + breathe, 58, 0, Math.PI * 2); ctx.fill();
+
+        if (place === "creek") {
+          // Pip, the fox: upright ears and a warm orange body.
+          ctx.fillStyle = "#c77a42"; ctx.beginPath(); ctx.ellipse(mx, foot - 19 + breathe, 14, 18, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(mx - 10, foot - 40 + breathe); ctx.lineTo(mx - 13, foot - 58 + breathe); ctx.lineTo(mx - 2, foot - 47 + breathe); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(mx + 10, foot - 40 + breathe); ctx.lineTo(mx + 13, foot - 58 + breathe); ctx.lineTo(mx + 2, foot - 47 + breathe); ctx.fill();
+          ctx.fillStyle = "#f3d9b8"; ctx.beginPath(); ctx.ellipse(mx, foot - 36 + breathe, 10, 9, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#25232a"; ctx.beginPath(); ctx.arc(mx - 4, foot - 38 + breathe, 1.5, 0, Math.PI * 2); ctx.arc(mx + 4, foot - 38 + breathe, 1.5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#c77a42"; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(mx + 10, foot - 16); ctx.quadraticCurveTo(mx + 28, foot - 10, mx + 24, foot - 25); ctx.stroke();
+        } else if (place === "grove" || place === "marsh") {
+          // Nim and Luma are small magical creatures, not human silhouettes.
+          ctx.fillStyle = place === "grove" ? "rgba(174,244,185,0.95)" : "rgba(182,211,255,0.92)";
+          ctx.beginPath(); ctx.ellipse(mx, foot - 31 + breathe, place === "grove" ? 11 : 9, place === "grove" ? 14 : 11, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,246,198,0.9)"; ctx.beginPath(); ctx.arc(mx - 4, foot - 34 + breathe, 2, 0, Math.PI * 2); ctx.arc(mx + 4, foot - 34 + breathe, 2, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = place === "grove" ? "rgba(174,244,185,0.72)" : "rgba(182,211,255,0.72)"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.ellipse(mx - 11, foot - 31 + breathe, 10, 5, -0.55 + Math.sin(t) * .12, 0, Math.PI * 2); ctx.ellipse(mx + 11, foot - 31 + breathe, 10, 5, 0.55 - Math.sin(t) * .12, 0, Math.PI * 2); ctx.stroke();
+        } else {
+          // Travellers and keepers share a readable, hand-drawn adventure-game silhouette.
+          const coat = place === "greenhouse" ? "#526c4f" : place === "ridge" ? "#6a667a" : place === "cove" ? "#456a79" : place === "bridge" ? "#7c6c59" : "#53616a";
+          ctx.fillStyle = "#211f29";
+          ctx.beginPath(); ctx.ellipse(mx - 7, foot - 3, 7, 4, -.12, 0, Math.PI * 2); ctx.ellipse(mx + 7, foot - 3, 7, 4, .12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = coat;
+          ctx.beginPath(); ctx.moveTo(mx - 12, foot - 38 + breathe); ctx.quadraticCurveTo(mx - 20, foot - 14, mx - 15, foot - 5); ctx.lineTo(mx + 15, foot - 5); ctx.quadraticCurveTo(mx + 20, foot - 14, mx + 12, foot - 38 + breathe); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = place === "lighthouse" || place === "ruins" ? "#d0b58a" : "#b66f49";
+          ctx.beginPath(); ctx.arc(mx, foot - 47 + breathe, 11, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = place === "ridge" ? "#343342" : place === "greenhouse" ? "#324b34" : "#49352f";
+          ctx.beginPath(); ctx.arc(mx, foot - 51 + breathe, 12, Math.PI, Math.PI * 2); ctx.lineTo(mx + 11, foot - 43 + breathe); ctx.quadraticCurveTo(mx + 3, foot - 49 + breathe, mx - 10, foot - 41 + breathe); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = "#b66f49"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(mx + 7, foot - 32 + breathe); ctx.lineTo(mx + 18, foot - 29 + breathe); ctx.stroke();
+          ctx.fillStyle = place === "bridge" ? "#c6c4b8" : "#f4d37e"; ctx.fillRect(mx + 14, foot - 37 + breathe, 10, 13);
+          ctx.strokeStyle = "#b99558"; ctx.lineWidth = 1.5; ctx.strokeRect(mx + 14, foot - 37 + breathe, 10, 13);
+          if (place === "ridge") {
+            ctx.fillStyle = "#2b2938"; ctx.beginPath(); ctx.moveTo(mx - 15, foot - 52 + breathe); ctx.lineTo(mx, foot - 66 + breathe); ctx.lineTo(mx + 15, foot - 52 + breathe); ctx.closePath(); ctx.fill();
+          }
+        }
+
         ctx.font = "600 12px system-ui, sans-serif"; ctx.textAlign = "center";
-        ctx.fillStyle = "rgba(9,14,18,0.75)"; ctx.beginPath(); ctx.roundRect(mx - 28, foot - 76 + breathe, 56, 19, 8); ctx.fill();
-        ctx.fillStyle = "#f6e8c7"; ctx.fillText("Mara", mx, foot - 63 + breathe);
+        const labelWidth = Math.max(56, npc.name.length * 7 + 16);
+        ctx.fillStyle = "rgba(9,14,18,0.82)"; ctx.beginPath(); ctx.roundRect(mx - labelWidth / 2, foot - 78 + breathe, labelWidth, 19, 8); ctx.fill();
+        ctx.fillStyle = "#f6e8c7"; ctx.fillText(npc.name, mx, foot - 65 + breathe);
         ctx.restore();
       }
 
