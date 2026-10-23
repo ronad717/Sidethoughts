@@ -14,6 +14,7 @@ interface Save {
   feed: number;
   angle: number;
   potX: number;
+  spot?: "sunny" | "bookshelf" | "stand" | "cozy";
   lastTick: number;
   growth: number;
 }
@@ -28,6 +29,7 @@ const INITIAL: Save = {
   feed: 0,
   angle: 0,
   potX: 0.5,
+  spot: "bookshelf",
   lastTick: 0,
   growth: 0.12,
 };
@@ -277,11 +279,13 @@ export default function Plant() {
       // flash caused by rebuilding the canvas effect every second.
       const brightness = Math.max(0, Math.min(1, currentS.sunlight / 100));
       // Each saved spot changes the actual room scene, not just the pot position.
-      const spot = currentS.potX ?? 0.5;
-      const sunny = spot < 0.36;
-      const bookshelf = spot >= 0.36 && spot < 0.55;
-      const stand = spot >= 0.55 && spot < 0.70;
-      const cozy = spot >= 0.70;
+      // Use an explicit saved location, not the plant's free-drag position.
+      // Older saves without `spot` are mapped from their existing potX value.
+      const spot = currentS.spot ?? ((currentS.potX ?? 0.5) < 0.36 ? "sunny" : (currentS.potX ?? 0.5) < 0.55 ? "bookshelf" : (currentS.potX ?? 0.5) < 0.70 ? "stand" : "cozy");
+      const sunny = spot === "sunny";
+      const bookshelf = spot === "bookshelf";
+      const stand = spot === "stand";
+      const cozy = spot === "cozy";
       const wallTop = sunny ? [205, 222, 220] : bookshelf ? [221, 207, 184] : stand ? [205, 219, 197] : [184, 178, 171];
       const wallBottom = sunny ? [160, 194, 190] : bookshelf ? [178, 145, 115] : stand ? [154, 181, 146] : [123, 115, 111];
       const room = ctx.createLinearGradient(0, 0, 0, h);
@@ -499,8 +503,8 @@ export default function Plant() {
         <Button onClick={() => { setSpotMode(v => !v); setMessage(spotMode ? "Back to caring for your plant." : "Choose a spot below to move your plant."); }}><MapPin className="w-4 h-4 mr-1" />Change spot</Button>
         <Button onClick={() => { setSoilMode(true); setMessage("Zoomed into the soil! Sprinkle fertilizer, mix it in, then finish feeding."); }} disabled={!can("feed", 120000)}><Leaf className="w-4 h-4 mr-1" />Feed</Button>
       </div>}
-      {spotMode && !soilMode && <div className="relative z-30 rounded-2xl border-2 border-emerald-600 bg-gradient-to-br from-emerald-50 to-sky-100 p-3 text-slate-800 shadow-lg space-y-2"><h3 className="font-semibold">Where should your plant live?</h3><div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{[{x:0.28,label:"Sunny window",emoji:"☀️"},{x:0.45,label:"Bookshelf",emoji:"📚"},{x:0.64,label:"Plant stand",emoji:"🪴"},{x:0.76,label:"Cozy corner",emoji:"🪟"}].map(spot => <Button key={spot.label} variant="secondary" onClick={() => { setS(v => ({...v,potX:spot.x,angle:0})); potXRef.current=spot.x; setSpotMode(false); setMessage(`You moved your plant to the ${spot.label.toLowerCase()}.`); }}>{spot.emoji} {spot.label}</Button>)}</div></div>}
-      <div className="rounded-xl border border-border p-3 text-sm">{message}</div>
+      {spotMode && !soilMode && <div className="relative z-30 rounded-2xl border-2 border-emerald-600 bg-gradient-to-br from-emerald-50 to-sky-100 p-3 text-slate-800 shadow-lg space-y-2"><h3 className="font-semibold">Where should your plant live?</h3><div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{[{x:0.28,key:"sunny",label:"Sunny window",emoji:"☀️"},{x:0.45,key:"bookshelf",label:"Bookshelf",emoji:"📚"},{x:0.64,key:"stand",label:"Plant stand",emoji:"🪴"},{x:0.76,key:"cozy",label:"Cozy corner",emoji:"🪟"}].map(spot => <Button key={spot.label} variant="secondary" onClick={() => { const next = { ...stateRef.current, potX: spot.x, spot: spot.key as Save["spot"], angle: 0 }; potXRef.current = spot.x; stateRef.current = next; setS(next); setSpotMode(false); setMessage(`Moved to: ${spot.label}. The room should change now.`); }}>{spot.emoji} {spot.label}</Button>)}</div></div>}
+      <div className="rounded-xl border border-border p-3 text-sm"><span className="font-semibold">Current spot: </span>{({sunny:"Sunny window",bookshelf:"Bookshelf",stand:"Plant stand",cozy:"Cozy corner"} as Record<string,string>)[s.spot ?? ((s.potX ?? 0.5) < 0.36 ? "sunny" : (s.potX ?? 0.5) < 0.55 ? "bookshelf" : (s.potX ?? 0.5) < 0.70 ? "stand" : "cozy")]}<div className="mt-1">{message}</div></div>
       <Hint>Your plant begins as a tiny sprout and grows with watering and time. More light brightens the room; Less light dims it. Change spot lets you choose a new home for your plant. Feed opens a soil workshop where you must drag back and forth to mix the fertilizer yourself.</Hint>
     </div>
   );
