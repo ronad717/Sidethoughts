@@ -53,7 +53,7 @@ export function GamesPanel({ open, onOpenChange }: { open: boolean; onOpenChange
 
         {active ? (
           <div className="space-y-4">
-            <style>{`.games-dialog-content{scrollbar-gutter:stable;overscroll-behavior:contain}.games-play-area{min-width:0;width:100%}.games-play-area canvas{max-width:100%;touch-action:pan-y}.games-play-area button{touch-action:manipulation}@media (orientation:landscape) and (max-height:560px){.games-dialog-content{padding:.65rem!important;max-height:98dvh}.games-dialog-content [data-radix-dialog-title]{font-size:1rem}.games-play-area{min-width:0}.games-play-area .relative.w-full{max-width:100%}.games-play-area .grid{min-width:0}.games-play-area .space-y-4{gap:.5rem}}`}</style>
+            <style>{`.games-dialog-content{scrollbar-gutter:stable;overscroll-behavior:contain}.games-play-area{min-width:0;width:100%}.games-play-area canvas{max-width:100%;touch-action:none}.games-play-area button{touch-action:manipulation}@media (orientation:landscape) and (max-height:560px){.games-dialog-content{padding:.65rem!important;max-height:98dvh}.games-dialog-content [data-radix-dialog-title]{font-size:1rem}.games-play-area{min-width:0}.games-play-area .relative.w-full{max-width:100%}.games-play-area .grid{min-width:0}.games-play-area .space-y-4{gap:.5rem}}`}</style>
             <div className="flex items-center justify-between flex-wrap gap-2">
               <p className="text-sm text-muted-foreground flex-1 min-w-[140px]">{active.blurb}</p>
               <ChallengeButton slug={active.slug} title={active.title} emoji={active.emoji}/>
