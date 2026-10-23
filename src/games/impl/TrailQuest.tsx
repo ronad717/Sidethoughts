@@ -552,7 +552,10 @@ export default function TrailQuest() {
       return;
     }
     if (choice.next) {
-      const target = chapters.findIndex((item) => item.places.some((p) => p.id === choice.next));
+      // If a place appears in several chapters, prefer the next chapter ahead of the
+      // player. This keeps routes moving forward instead of accidentally looping back.
+      const forwardTarget = chapters.findIndex((item, index) => index > chapter && item.places.some((p) => p.id === choice.next));
+      const target = forwardTarget >= 0 ? forwardTarget : chapters.findIndex((item) => item.places.some((p) => p.id === choice.next));
       if (target >= 0) { setChapter(target); setPlace(choice.next); setStory(chapters[target].text); setPuzzle(null); setPuzzleFeedback(null); }
     }
   };
