@@ -2,13 +2,61 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { HUD, Hint, Overlay } from "../kit";
 
 const N = 10;
-// A general-interest mix: animals, food, nature, travel, science and everyday things.
-const WORDS = ["TIGER", "PLANET", "BANANA", "CASTLE", "ROCKET", "GARDEN", "PUZZLE", "ORANGE", "ISLAND", "POCKET", "TURTLE", "BOTTLE"];
+
+// A large general-interest bank. Keep words short enough to fit in the 10x10 grid.
+const WORD_BANK = [
+  "TIGER", "PLANET", "BANANA", "CASTLE", "ROCKET", "GARDEN", "PUZZLE", "ORANGE", "ISLAND", "POCKET",
+  "TURTLE", "BOTTLE", "MONKEY", "RABBIT", "PANDA", "ZEBRA", "FALCON", "OTTER", "WHALE", "SHARK",
+  "EAGLE", "KOALA", "PENGUIN", "DOLPHIN", "KITTEN", "PUPPY", "HAMSTER", "BADGER", "LIZARD", "GECKO",
+  "APPLE", "PEACH", "MANGO", "CHERRY", "GRAPES", "LEMON", "MELON", "PAPAYA", "PEPPER", "CARROT",
+  "POTATO", "TOMATO", "CHEESE", "COOKIE", "WAFFLE", "PANCAKE", "NOODLE", "POPCORN", "PRETZEL", "MUFFIN",
+  "BROWNIE", "PIZZA", "TACO", "SUSHI", "BURGER", "SALAD", "COCOA", "HONEY", "OLIVE", "PICKLE",
+  "FOREST", "RIVER", "OCEAN", "DESERT", "VALLEY", "CANYON", "ISLAND", "MEADOW", "JUNGLE", "GLACIER",
+  "VOLCANO", "CLOUD", "THUNDER", "BREEZE", "RAINBOW", "SUNRISE", "SUNSET", "SHADOW", "STARDUST", "COMET",
+  "METEOR", "GALAXY", "NEBULA", "SATURN", "MARS", "VENUS", "JUPITER", "MOON", "ECLIPSE", "ORBIT",
+  "MOUNTAIN", "FLOWER", "TULIP", "DAISY", "VIOLET", "CACTUS", "BAMBOO", "FERN", "MOSS", "ACORN",
+  "MAPLE", "WILLOW", "CEDAR", "BIRCH", "PETAL", "POLLEN", "HONEYBEE", "BUTTERFLY", "FIREFLY", "BEETLE",
+  "COMPASS", "TICKET", "SUITCASE", "JOURNEY", "VOYAGE", "TUNNEL", "BRIDGE", "HARBOR", "ANCHOR", "SAILOR",
+  "PILOT", "CAMERA", "LANTERN", "BACKPACK", "JOURNAL", "PENCIL", "ERASER", "NOTEBOOK", "RULER", "SCISSORS",
+  "BUTTON", "ZIPPER", "MIRROR", "WINDOW", "CURTAIN", "PILLOW", "BLANKET", "CANDLE", "KETTLE", "TOASTER",
+  "ROBOT", "ENGINE", "WHEEL", "BICYCLE", "SCOOTER", "TRAIN", "AIRPLANE", "SUBWAY", "TRAM", "FERRY",
+  "MARBLE", "DOMINO", "CHESS", "CHECKERS", "KITE", "YOYO", "JIGSAW", "DICE", "RIBBON", "BALLOON",
+  "GUITAR", "PIANO", "VIOLIN", "DRUMS", "MELODY", "RHYTHM", "PAINT", "SKETCH", "CANVAS", "SCULPT",
+  "SCIENCE", "ATOM", "LASER", "MAGNET", "ENERGY", "CIRCUIT", "SIGNAL", "ROCKET", "HELIUM", "CRYSTAL",
+  "FOSSIL", "DINOSAUR", "AMBER", "QUARTZ", "SILVER", "COPPER", "BRONZE", "DIAMOND", "RUBY", "OPAL",
+  "SILK", "COTTON", "VELVET", "LEATHER", "DENIM", "BUTTON", "POCKET", "SWEATER", "SANDAL", "SNEAKER",
+  "LAUGH", "DREAM", "WONDER", "MYSTERY", "SECRET", "GIGGLE", "SPARKLE", "BUBBLE", "WHISPER", "ADVENTURE",
+  "FRIEND", "FAMILY", "PICNIC", "WEEKEND", "HOLIDAY", "MARKET", "LIBRARY", "MUSEUM", "THEATER", "STADIUM",
+  "PURPLE", "SCARLET", "INDIGO", "YELLOW", "SILVER", "GOLDEN", "CRIMSON", "TURQUOISE", "CORAL", "IVORY",
+  "SUMMER", "WINTER", "SPRING", "AUTUMN", "MONDAY", "FRIDAY", "MIDNIGHT", "MORNING", "EVENING", "NOON",
+  "CIRCLE", "SQUARE", "TRIANGLE", "SPIRAL", "ARROW", "PATTERN", "PUZZLE", "NUMBER", "LETTER", "SYMBOL",
+];
+
+// Remember recently used words so pressing "New grid" gives a genuinely fresh set.
+// The bank is large enough that the recent history can roll forward naturally.
+let recentlyUsedWords: string[] = [];
+
+function shuffle<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j]!, result[i]!];
+  }
+  return result;
+}
+
 const DIRS = [[1, 0], [0, 1], [1, 1], [-1, 1], [-1, 0], [0, -1], [1, -1], [-1, -1]];
 
 function build() {
-  const shuffled = [...WORDS].sort(() => Math.random() - 0.5);
-  const words = shuffled.slice(0, 6);
+  const uniqueBank = [...new Set(WORD_BANK)];
+  let available = uniqueBank.filter((word) => !recentlyUsedWords.includes(word));
+  if (available.length < 6) {
+    recentlyUsedWords = [];
+    available = uniqueBank;
+  }
+  const words = shuffle(available).slice(0, 6);
+  recentlyUsedWords = [...recentlyUsedWords, ...words].slice(-60);
+
   const grid: string[] = Array(N * N).fill("");
   const placed: { word: string; cells: number[] }[] = [];
   words.forEach((word) => {
@@ -82,7 +130,6 @@ export default function WordSearch() {
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     const previousStart = startRef.current;
-    // Two taps (start then end) work just as well as click-and-drag on touchscreens.
     if (previousStart !== null && previousStart !== index && pathRef.current.length === 1) {
       const line = lineBetween(previousStart, index);
       if (line.length > 1) {
