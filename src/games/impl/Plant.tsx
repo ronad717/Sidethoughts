@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Droplets, Leaf, Sun, Wind, RotateCw } from "lucide-react";
+import { Droplets, Leaf, Sun, Wind, MapPin, Moon } from "lucide-react";
 import { Hint, Stage, useGameCanvas } from "../kit";
 import { useCloudSave } from "../save";
 
@@ -153,6 +153,11 @@ export default function Plant() {
 
   const [message, setMessage] = useState("Choose a plant, then care for its soil, leaves and light.");
   const [soilMode, setSoilMode] = useState(false);
+  const [spotMode, setSpotMode] = useState(false);
+  const [mixing, setMixing] = useState(false);
+  const lastMixPoint = useRef<{ x: number; y: number } | null>(null);
+  const stateRef = useRef(s);
+  stateRef.current = s;
   const [fertilizerAdded, setFertilizerAdded] = useState(0);
   const [mixProgress, setMixProgress] = useState(0);
   const plant = s.species;
@@ -199,16 +204,16 @@ export default function Plant() {
     setS((v) => {
       if (type === "water") return { ...v, moisture: Math.min(100, v.moisture + 30), health: Math.min(100, v.health + 2), growth: Math.min(1, v.growth + 0.09), water: now };
       if (type === "mist") return { ...v, moisture: Math.min(100, v.moisture + 10), health: Math.min(100, v.health + 1), mist: now };
-      if (type === "sun") return { ...v, sunlight: Math.min(100, v.sunlight + 15), health: Math.min(100, v.health + 2) };
-      if (type === "rotate") return { ...v, angle: (v.angle + 45) % 360, potX: v.potX > 0.62 ? 0.36 : v.potX < 0.4 ? 0.64 : 0.36 };
+      if (type === "sun") return { ...v, sunlight: Math.min(100, v.sunlight + 20), health: Math.min(100, v.health + 2) };
+      if (type === "dim") return { ...v, sunlight: Math.max(0, v.sunlight - 20) };
       return { ...v, health: Math.min(100, v.health + 3), feed: now };
     });
 
     setMessage(
       type === "water" ? "Water is soaking into the soil."
         : type === "mist" ? "Fine droplets settle on the leaves."
-          : type === "sun" ? "The leaves are facing the brighter window now."
-            : type === "rotate" ? "You turn the pot a little so the plant gets even light."
+          : type === "sun" ? "Sunlight pours in and the whole room brightens."
+            : type === "dim" ? "The room settles into a softer, dimmer light."
               : "A little feed goes into the soil.",
     );
   };
@@ -238,8 +243,8 @@ export default function Plant() {
       }
       if (y > r.height * 0.56 && x > left && x < right) {
         setMessage(
-          s.moisture > 70 ? "The soil feels cool and damp."
-            : s.moisture < 35 ? "The soil feels dry and crumbly."
+          currentS.moisture > 70 ? "The soil feels cool and damp."
+            : currentS.moisture < 35 ? "The soil feels dry and crumbly."
               : "The soil feels slightly moist.",
         );
       }
@@ -265,11 +270,12 @@ export default function Plant() {
     onFrame((dt, w, h) => {
       t += dt;
       const currentTime = clockRef.current;
+      const currentS = stateRef.current;
       ctx.clearRect(0, 0, w, h);
 
       // Keep the canvas mounted between clock ticks. This removes the white/black
       // flash caused by rebuilding the canvas effect every second.
-      const brightness = Math.max(0, Math.min(1, s.sunlight / 100));
+      const brightness = Math.max(0, Math.min(1, currentS.sunlight / 100));
       const room = ctx.createLinearGradient(0, 0, 0, h);
       room.addColorStop(0, `rgb(${Math.round(35 + brightness * 184)},${Math.round(48 + brightness * 188)},${Math.round(42 + brightness * 178)})`);
       room.addColorStop(1, `rgb(${Math.round(30 + brightness * 145)},${Math.round(48 + brightness * 150)},${Math.round(42 + brightness * 140)})`);
@@ -304,19 +310,19 @@ export default function Plant() {
       ctx.ellipse(potCenterX, h * 0.58, w * 0.095, h * 0.035, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      const growth = Math.max(0.08, (s.growth ?? 0.12) * (0.65 + s.health / 285));
+      const growth = Math.max(0.08, (currentS.growth ?? 0.12) * (0.65 + currentS.health / 285));
       ctx.save();
       ctx.translate(potCenterX, h * 0.58);
-      ctx.rotate(s.angle * Math.PI / 1800);
+
       // Gentle, non-alarming visual feedback tied to health: a slightly wilted droop and a
       // touch less vibrancy when neglected, fuller and brighter when thriving.
-      const droop = s.health < 45 ? (45 - s.health) / 45 : 0;
-      ctx.rotate(droop * 0.12);
-      ctx.globalAlpha = 0.55 + Math.min(1, s.health / 100) * 0.45;
-      drawFoliage(ctx, s.species ?? "fern", growth);
+      const droop = currentS.health < 45 ? (45 - currentS.health) / 45 : 0;
+      ctx.rotate(droop * 0.04);
+      ctx.globalAlpha = 0.55 + Math.min(1, currentS.health / 100) * 0.45;
+      drawFoliage(ctx, currentS.species ?? "fern", growth);
       ctx.restore();
 
-      if (s.moisture > 65) {
+      if (currentS.moisture > 65) {
         for (let i = 0; i < 20; i++) {
           const x = w * 0.16 + (i * 43 % Math.max(1, w * 0.68));
           const y = h * 0.18 + ((i * 29 + t * 12) % (h * 0.28));
@@ -327,8 +333,8 @@ export default function Plant() {
         }
       }
 
-      if (currentTime - s.water < 1400 && waterAnimationSeen !== s.water) {
-        waterAnimationSeen = s.water;
+      if (currentTime - currentS.water < 1400 && waterAnimationSeen !== currentS.water) {
+        waterAnimationSeen = currentS.water;
         drops = Array.from({ length: 18 }, (_, i) => ({
           x: potCenterX - w * 0.15 + i * 4,
           y: h * 0.25 + (i * 7),
@@ -346,8 +352,8 @@ export default function Plant() {
         ctx.stroke();
       });
 
-      if (currentTime - s.mist < 1600 && mistAnimationSeen !== s.mist) {
-        mistAnimationSeen = s.mist;
+      if (currentTime - currentS.mist < 1600 && mistAnimationSeen !== currentS.mist) {
+        mistAnimationSeen = currentS.mist;
         mist = Array.from({ length: 10 }, () => ({
           x: potCenterX - w * 0.18 + Math.random() * w * 0.36,
           y: h * 0.42 + Math.random() * h * 0.16,
@@ -365,7 +371,7 @@ export default function Plant() {
         ctx.fill();
       });
     });
-  }, [s.health, s.sunlight, s.angle, s.water, s.mist, s.species]);
+  }, [currentS.health, currentS.sunlight, currentS.angle, currentS.water, currentS.mist, currentS.species]);
 
   if (!plant) {
     return (
@@ -393,16 +399,39 @@ export default function Plant() {
         <span className="rounded-full bg-secondary px-3 py-1">Light <b>{s.sunlight}%</b></span>
       </div>
       {!soilMode && <Stage canvasRef={ref} ratio="aspect-[4/3]" />}
-      {soilMode && <div className="rounded-2xl border border-amber-700/30 bg-amber-100 p-4 text-amber-950 space-y-3"><h3 className="font-semibold">🔎 Soil workshop — zoomed in!</h3><div className="relative h-28 overflow-hidden rounded-xl border-2 border-amber-900/30 bg-[#70452e]"><div className="absolute inset-x-0 bottom-0 h-2/3 rounded-t-[40%] bg-[#986442]" /><div className="absolute inset-0 flex flex-wrap content-center justify-center gap-2 p-3">{Array.from({length: fertilizerAdded}, (_, i) => <button key={i} aria-label="Mix fertilizer granule" onClick={() => setMixProgress(v => Math.min(100, v + 12))} className="h-3 w-3 rounded-full bg-lime-300 border border-lime-900 shadow" />)}</div><span className="absolute top-2 left-2 text-xs font-semibold">{mixProgress}% mixed</span></div><div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setFertilizerAdded(v => Math.min(12, v + 3))}>＋ Sprinkle fertilizer</Button><Button variant="secondary" disabled={!fertilizerAdded || mixProgress >= 100} onClick={() => setMixProgress(v => Math.min(100, v + 25))}>Mix the soil</Button><Button disabled={!fertilizerAdded || mixProgress < 100} onClick={() => { setS(v => ({...v, health: Math.min(100, v.health + 8), growth: Math.min(1, v.growth + 0.18), feed: now})); setSoilMode(false); setFertilizerAdded(0); setMixProgress(0); setMessage("Perfect! You mixed the fertilizer into the soil. Your plant has food to grow stronger."); }}>Finish feeding</Button><Button variant="ghost" onClick={() => { setSoilMode(false); setFertilizerAdded(0); setMixProgress(0); }}>Back to room</Button></div><p className="text-xs">Sprinkle some granules, then tap the granules or “Mix the soil” until the soil is fully mixed.</p></div>}
-      {!soilMode && <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      {soilMode && <div className="rounded-2xl border border-amber-700/30 bg-gradient-to-b from-amber-50 to-amber-200 p-4 text-amber-950 space-y-3">
+        <h3 className="font-semibold">🔎 Soil workshop — get your hands dirty!</h3>
+        <p className="text-sm">Add fertilizer, then drag your finger or mouse back and forth across the soil to mix it in. Tapping won't count as mixing.</p>
+        <div
+          className="relative h-48 select-none touch-none overflow-hidden rounded-2xl border-2 border-amber-900/40 bg-gradient-to-b from-[#5a3827] via-[#795039] to-[#9b6b45] shadow-inner"
+          onPointerDown={(e) => { if (!fertilizerAdded) return; e.currentTarget.setPointerCapture(e.pointerId); setMixing(true); lastMixPoint.current = { x: e.clientX, y: e.clientY }; }}
+          onPointerMove={(e) => { if (!mixing || !lastMixPoint.current) return; const dx = e.clientX - lastMixPoint.current.x; const dy = e.clientY - lastMixPoint.current.y; const distance = Math.hypot(dx, dy); if (distance > 12) { setMixProgress(v => Math.min(100, v + Math.min(7, distance / 9))); lastMixPoint.current = { x: e.clientX, y: e.clientY }; } }}
+          onPointerUp={() => { setMixing(false); lastMixPoint.current = null; }}
+          onPointerCancel={() => { setMixing(false); lastMixPoint.current = null; }}
+        >
+          <div className="absolute inset-x-0 bottom-0 h-2/3 rounded-t-[45%] bg-gradient-to-b from-[#9a6a43]/70 to-[#4d3024]/80 pointer-events-none" />
+          {Array.from({length: fertilizerAdded}, (_, i) => <span key={i} className="absolute h-3 w-3 rounded-full border border-lime-100 bg-lime-300 shadow-[0_0_8px_rgba(190,242,100,.6)] pointer-events-none" style={{left:`${8 + ((i * 31) % 84)}%`,top:`${30 + ((i * 17) % 55)}%`}} />)}
+          <div className="absolute inset-x-0 top-3 text-center text-xs font-bold text-amber-50 drop-shadow">{!fertilizerAdded ? "Sprinkle fertilizer first" : mixing ? "Keep stirring… ↔" : mixProgress >= 100 ? "Beautifully mixed!" : "DRAG HERE ↔ TO MIX"}</div>
+          <div className="absolute bottom-3 left-3 right-3 h-2 overflow-hidden rounded-full bg-black/30"><div className="h-full rounded-full bg-lime-300 transition-[width] duration-150" style={{width:`${mixProgress}%`}} /></div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={() => setFertilizerAdded(v => Math.min(12, v + 3))} disabled={fertilizerAdded >= 12}>＋ Sprinkle fertilizer</Button>
+          <Button disabled={!fertilizerAdded || mixProgress < 100 || !can("feed",120000)} onClick={() => { setS(v => ({...v, health: Math.min(100, v.health + 8), growth: Math.min(1, (v.growth ?? 0.12) + 0.18), feed: now})); setSoilMode(false); setFertilizerAdded(0); setMixProgress(0); setMessage("You mixed the fertilizer into the soil. Your plant has food to grow stronger!"); }}>Finish feeding</Button>
+          <Button variant="ghost" onClick={() => { setSoilMode(false); setFertilizerAdded(0); setMixProgress(0); }}>Back to room</Button>
+        </div>
+        <p className="text-xs">Mixing progress: {Math.round(mixProgress)}% · Use a continuous back-and-forth motion to blend the fertilizer into the soil.</p>
+      </div>}
+      {!soilMode && <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
         <Button onClick={() => act("water")} disabled={!can("water", 45000)}><Droplets className="w-4 h-4 mr-1" />Water</Button>
         <Button onClick={() => act("mist")} disabled={!can("mist", 20000)}><Wind className="w-4 h-4 mr-1" />Mist</Button>
-        <Button onClick={() => act("sun")}><Sun className="w-4 h-4 mr-1" />Light</Button>
-        <Button onClick={() => act("rotate")}><RotateCw className="w-4 h-4 mr-1" />Turn pot</Button>
+        <Button onClick={() => act("sun")}><Sun className="w-4 h-4 mr-1" />More light</Button>
+        <Button onClick={() => act("dim")}><Moon className="w-4 h-4 mr-1" />Less light</Button>
+        <Button onClick={() => setSpotMode(v => !v)}><MapPin className="w-4 h-4 mr-1" />Change spot</Button>
         <Button onClick={() => { setSoilMode(true); setMessage("Zoomed into the soil! Sprinkle fertilizer, mix it in, then finish feeding."); }} disabled={!can("feed", 120000)}><Leaf className="w-4 h-4 mr-1" />Feed</Button>
       </div>}
+      {spotMode && !soilMode && <div className="rounded-2xl border border-border bg-gradient-to-br from-emerald-50 to-sky-100 p-3 text-slate-800 space-y-2"><h3 className="font-semibold">Where should your plant live?</h3><div className="grid grid-cols-2 sm:grid-cols-4 gap-2">{[{x:0.28,label:"Sunny window",emoji:"☀️"},{x:0.45,label:"Bookshelf",emoji:"📚"},{x:0.64,label:"Plant stand",emoji:"🪴"},{x:0.76,label:"Cozy corner",emoji:"🪟"}].map(spot => <Button key={spot.label} variant="secondary" onClick={() => { setS(v => ({...v,potX:spot.x,angle:0})); potXRef.current=spot.x; setSpotMode(false); setMessage(`You moved your plant to the ${spot.label.toLowerCase()}.`); }}>{spot.emoji} {spot.label}</Button>)}</div></div>}
       <div className="rounded-xl border border-border p-3 text-sm">{message}</div>
-      <Hint>Your plant begins as a tiny sprout and grows with watering and time. Light brightens the whole room; Turn pot moves it to a new spot. Feed opens a hands-on soil-mixing activity.</Hint>
+      <Hint>Your plant begins as a tiny sprout and grows with watering and time. More light brightens the room; Less light dims it. Change spot lets you choose a new home for your plant. Feed opens a soil workshop where you must drag back and forth to mix the fertilizer yourself.</Hint>
     </div>
   );
 }
