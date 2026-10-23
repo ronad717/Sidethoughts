@@ -436,6 +436,16 @@ export default function Plant() {
             <path d="M400 284Q378 248 400 220Q423 248 400 284Z" fill="#609653"/>
           </svg>
         </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
+          {now - s.water < 2200 && <div className="absolute inset-x-0 top-[28%] bottom-[28%]">
+            {Array.from({ length: 14 }, (_, i) => <span key={i} className="absolute h-5 w-1 rounded-full bg-sky-300/90 shadow-sm" style={{ left: `${25 + ((i * 17) % 50)}%`, top: `${(i * 23) % 65}%`, animation: "plant-fall .65s linear infinite", animationDelay: `${(i % 7) * -0.09}s` }} />)}
+          </div>}
+          {now - s.mist < 2400 && <div className="absolute inset-x-[25%] top-[30%] h-[38%]">
+            {Array.from({ length: 12 }, (_, i) => <span key={i} className="absolute h-8 w-8 rounded-full bg-white/45 blur-md" style={{ left: `${(i * 29) % 75}%`, top: `${(i * 19) % 65}%`, animation: "plant-mist 1.8s ease-out infinite", animationDelay: `${(i % 6) * -0.2}s` }} />)}
+          </div>}
+          <div className="absolute inset-0 transition-colors duration-700" style={{ backgroundColor: s.sunlight >= 75 ? "rgba(255,235,150,.14)" : s.sunlight <= 25 ? "rgba(12,20,42,.38)" : "transparent" }} />
+        </div>
+        <style>{`@keyframes plant-fall{from{transform:translateY(-12px);opacity:.15}to{transform:translateY(90px);opacity:1}}@keyframes plant-mist{0%{transform:translateY(12px) scale(.65);opacity:0}40%{opacity:.7}100%{transform:translateY(-22px) scale(1.35);opacity:0}}`}</style>
       </Stage>}
       {soilMode && <div className="rounded-2xl border border-amber-700/30 bg-gradient-to-b from-amber-50 to-amber-200 p-4 text-amber-950 space-y-3">
         <h3 className="font-semibold">🔎 Soil workshop — get your hands dirty!</h3>
