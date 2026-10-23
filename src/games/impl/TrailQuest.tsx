@@ -230,6 +230,21 @@ export default function TrailQuest() {
   const placeData = current.places.find((item) => item.id === place) ?? current.places[0];
   const locationText = useMemo(() => placeData.description, [placeData]);
   const character = encounters[place];
+  const nextObjective = useMemo(() => {
+    if (ending) return "Adventure complete — replay the trail to discover another ending.";
+    if (chapter === chapters.length - 1) {
+      if (inventory.includes("brass bell")) return "Final goal: place the brass bell in the empty lantern to restore the village memories.";
+      if (inventory.includes("light sigil")) return "Final goal: use the light sigil to open the memories in the vault.";
+      if (trust >= 2) return "Final goal: ask the keeper why the vault was sealed. Choose the trust option in the Memory Vault.";
+      return "Final goal: open the Memory Vault. Explore places and talk to people to find the brass bell, light sigil, or build trust (" + trust + "/2).";
+    }
+    if (character && !metCharacters.includes(character.name)) return "Talk to " + character.name + " first — conversations reveal clues and give you keepsakes.";
+    if (!exploredPlaces.includes(place)) return "Explore " + placeData.name + " to uncover a useful item and a clue.";
+    if ((["bridge", "marsh", "lighthouse", "grove"] as Place[]).includes(place) && !solvedPuzzles.includes(place)) {
+      return place === "bridge" ? "Try the Bridge Bell Pattern challenge for another clue." : place === "marsh" ? "Solve the Mirror Marsh challenge to reveal a safe route." : place === "lighthouse" ? "Align the lighthouse lens challenge to uncover the light sigil." : "Call the fireflies in the grove to reveal a hidden path.";
+    }
+    return "Choose one of the story options below to travel onward. If you're unsure, talk to the local character and explore first.";
+  }, [ending, chapter, inventory, trust, character, metCharacters, exploredPlaces, place, placeData.name, solvedPuzzles]);
 
   const ref = useGameCanvas(({ ctx, onFrame }) => {
     let t = 0;
@@ -632,7 +647,7 @@ export default function TrailQuest() {
             <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">🔎 Clues: {clues.length}</span>
             <span className="rounded-full border border-primary/20 bg-primary/5 px-3 py-1">💛 Trust: {trust}</span>
           </div>
-          <div className="trail-story-card rounded-2xl border border-border bg-card p-4">
+          <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3" role="status" aria-live="polite">\n            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary"><span aria-hidden="true">🧭</span> Your next objective</div>\n            <p className="mt-1 text-sm leading-5">{nextObjective}</p>\n          </div>\n          <div className="trail-story-card rounded-2xl border border-border bg-card p-4">
             <div className="text-sm font-semibold">{current.subtitle}</div>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">{story}</p>
             <p className="mt-2 text-xs text-muted-foreground">{locationText}</p>
