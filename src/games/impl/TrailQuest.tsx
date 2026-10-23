@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Hint, Stage, useGameCanvas } from "../kit";
 
 type Place = "cabin" | "creek" | "grove" | "greenhouse" | "ridge" | "cove" | "lighthouse" | "village" | "ruins" | "bridge" | "marsh";
-type Choice = { label: string; text: string; next?: Place | "ending"; item?: string };
+type Choice = { label: string; text: string; next?: Place | "ending"; item?: string; requiresItem?: string; requiresClue?: string; requiresTrust?: number };
 
 type Chapter = {
   title: string;
@@ -129,9 +129,9 @@ const chapters: Chapter[] = [
       { id: "lighthouse", name: "Keeper's lamp room", description: "The great lens turns overhead, casting a slow circle of light across the chamber entrance." },
     ],
     choices: [
-      { label: "Place the brass bell in the empty lantern", text: "The bell fits perfectly. A figure appears in the glass light: Keeper Elian, younger and smiling, standing beside a girl who looks like Mara. The mystery was never a monster; it was a promise to return the village's lost memories.", item: "restored bell", next: "ending" },
-      { label: "Use the light sigil to open every memory", text: "The sigil flares. Hundreds of memories rise like fireflies, and voices fill the vault with laughter, songs, and names. You have found a way to return what the tide took.", item: "memory constellation", next: "ending" },
-      { label: "Keep the vault sealed and ask the keeper why", text: "A quiet voice answers from behind the arch: 'Because some memories hurt before they heal.' You choose to let the keeper explain, rather than decide for everyone.", item: "keeper's truth", next: "ending" },
+      { label: "Place the brass bell in the empty lantern", requiresItem: "brass bell", text: "The bell fits perfectly. A figure appears in the glass light: Keeper Elian, younger and smiling, standing beside a girl who looks like Mara. The mystery was never a monster; it was a promise to return the village's lost memories.", item: "restored bell", next: "ending" },
+      { label: "Use the light sigil to open every memory", requiresItem: "light sigil", text: "The sigil flares. Hundreds of memories rise like fireflies, and voices fill the vault with laughter, songs, and names. You have found a way to return what the tide took.", item: "memory constellation", next: "ending" },
+      { label: "Keep the vault sealed and ask the keeper why", requiresTrust: 2, text: "A quiet voice answers from behind the arch: 'Because some memories hurt before they heal.' You choose to let the keeper explain, rather than decide for everyone.", item: "keeper's truth", next: "ending" },
     ],
   },
 ];
@@ -212,6 +212,10 @@ export default function TrailQuest() {
   const [story, setStory] = useState(chapters[0].text);
   const [inventory, setInventory] = useState<string[]>([]);
   const [usedItems, setUsedItems] = useState<string[]>([]);
+  const [exploredPlaces, setExploredPlaces] = useState<Place[]>([]);
+  const [puzzle, setPuzzle] = useState<{ title: string; prompt: string; options: string[]; answer: number; reward: string; clue: string; success: string } | null>(null);
+  const [puzzleFeedback, setPuzzleFeedback] = useState<string | null>(null);
+  const [solvedPuzzles, setSolvedPuzzles] = useState<Place[]>([]);
   const [ending, setEnding] = useState<string | null>(null);
   const [choiceCount, setChoiceCount] = useState(0);
   const [metCharacters, setMetCharacters] = useState<string[]>([]);
@@ -521,11 +525,54 @@ export default function TrailQuest() {
       return;
     }
     if (choice.next) {
-      const target = chapters.findIndex((item, idx) => idx > chapter && item.places.some((p) => p.id === choice.next));
-      if (target >= 0) { setChapter(target); setPlace(choice.next); setStory(chapters[target].text); }
+      const target = chapters.findIndex((item) => item.places.some((p) => p.id === choice.next));
+      if (target >= 0) { setChapter(target); setPlace(choice.next); setStory(chapters[target].text); setPuzzle(null); setPuzzleFeedback(null); }
     }
   };
 
+  const explorePlace = () => {
+    if (exploredPlaces.includes(place)) return;
+    const discoveries: Record<Place, { item: string; clue: string; story: string }> = {
+      cabin: { item: "charred map fragment", clue: "The trail has a route that does not appear on ordinary maps.", story: "You search the cabin porch and find a charred map fragment tucked under a loose floorboard. The ink still points toward the coast." },
+      creek: { item: "iron key", clue: "The old trail markers were made by someone with access to the lighthouse.", story: "Pip helps you sift through smooth stones. Beneath a flat one is an iron key wrapped in oilcloth." },
+      grove: { item: "firefly mote", clue: "The lights gather around places where memories have gone missing.", story: "You follow the fireflies without chasing them. They gather in your cupped hands, leaving one warm mote that glows near hidden paths." },
+      greenhouse: { item: "moonseed", clue: "The greenhouse plants react to the missing keeper memories.", story: "Among the blue leaves you find a moonseed pulsing like a tiny heartbeat. It seems to want to be planted somewhere." },
+      ridge: { item: "light sigil", clue: "The lighthouse beam reveals marks invisible in ordinary light.", story: "From the ridge you sketch the strange symbol that appears whenever the lighthouse beam crosses the ruined arch." },
+      cove: { item: "tideglass", clue: "Footprints can remain in the sand even after the tide washes over them.", story: "Between two rocks you find a piece of tideglass. Through it, wet sand shows footprints leading out of the water." },
+      lighthouse: { item: "keeper log", clue: "Elian hid the light to protect memories, not to keep people away.", story: "Behind the lamp housing, a loose panel hides the keeper log. One sentence remains: The vault opens for a choice, not a key." },
+      village: { item: "vault map", clue: "The drowned village was built around the Memory Vault.", story: "A salt-stained notice board holds a map. Someone circled a place beneath the ruined arch and wrote: MEMORY VAULT." },
+      bridge: { item: "felt mallet", clue: "The bridge bells respond to gentle, deliberate notes.", story: "A small felt mallet hangs from a hook beside the bridge. The bells quiet when you lift it." },
+      marsh: { item: "silver thread", clue: "The marsh shows a true path when you stop forcing the reflection.", story: "Something shines beneath the still water. You draw out a silver thread that reflects the stars even in shadow." },
+      ruins: { item: "vault seal", clue: "The vault is meant to be opened with care, never claimed as property.", story: "You brush moss from the arch and find a small seal tucked into its carving. It warms when you hold it." },
+    };
+    const found = discoveries[place];
+    setExploredPlaces((known) => [...known, place]);
+    setInventory((known) => known.includes(found.item) ? known : [...known, found.item]);
+    setClues((known) => known.includes(found.clue) ? known : [...known, found.clue]);
+    setStory(found.story); setTrust((value) => value + 1);
+  };
+
+  const startPuzzle = () => {
+    const puzzles: Partial<Record<Place, { title: string; prompt: string; options: string[]; answer: number; reward: string; clue: string; success: string }>> = {
+      bridge: { title: "The Bridge Bell Pattern", prompt: "Odo says the bridge settles when a memory is offered gently. Which pattern sounds like a welcome home?", options: ["Strike every bell loudly", "Two soft notes, then one high note", "Pull the ropes until the bells stop"], answer: 1, reward: "homeward note", clue: "The bridge settles to a gentle three-note pattern.", success: "You tap two soft notes and finish with one high note. The bridge stops swaying, and a hidden latch reveals a homeward note." },
+      marsh: { title: "The Mirror Marsh", prompt: "The reflection shows a path that is not visible. What should you do?", options: ["Jump into the deepest reflection", "Throw stones until the image breaks", "Hold still and follow the slowest ripple"], answer: 2, reward: "mirror path", clue: "Stillness reveals the marsh safe stepping stones.", success: "You quiet your breathing and wait. Three real stepping stones rise beneath the surface, forming a safe path to the ruined arch." },
+      lighthouse: { title: "Align the Lighthouse Lens", prompt: "The beam briefly reveals the vault marks. Where should you aim it?", options: ["Across the ruined arch on the far ridge", "Straight down into the sea", "Toward the village windows"], answer: 0, reward: "aligned light sigil", clue: "The ruined arch is the entrance the keeper tried to hide.", success: "You turn the lens until the beam catches the ruined arch. Hidden symbols flare to life, and the lens clicks into position." },
+      grove: { title: "Call the Fireflies", prompt: "Nim says the lights follow a calm rhythm. How will you call them?", options: ["Chase them through the trees", "Hum three quiet notes and hold out your hand", "Shout at the brightest light"], answer: 1, reward: "firefly mote", clue: "The fireflies answer a calm three-note call.", success: "You hum three soft notes. Fireflies gather in a spiral, lighting a narrow trail hidden behind the willows." },
+    };
+    const nextPuzzle = puzzles[place];
+    if (!nextPuzzle) { setPuzzleFeedback("There is no puzzle here right now. Explore this place or use an item from your inventory."); return; }
+    if (solvedPuzzles.includes(place)) { setPuzzleFeedback("You have already solved this challenge. Try another location."); return; }
+    setPuzzle(nextPuzzle); setPuzzleFeedback(null);
+  };
+
+  const answerPuzzle = (index: number) => {
+    if (!puzzle) return;
+    if (index !== puzzle.answer) { setPuzzleFeedback("Not quite. Think about the clues and what the characters told you, then try again."); return; }
+    setSolvedPuzzles((known) => [...known, place]);
+    setInventory((known) => known.includes(puzzle.reward) ? known : [...known, puzzle.reward]);
+    setClues((known) => known.includes(puzzle.clue) ? known : [...known, puzzle.clue]);
+    setTrust((value) => value + 1); setStory(puzzle.success); setPuzzleFeedback("Challenge complete! You found something useful."); setPuzzle(null);
+  };
   const useItem = (item: string) => {
     const interaction = getItemInteraction(item, place);
     if (!interaction) return;
@@ -543,7 +590,7 @@ export default function TrailQuest() {
     setTrust((value) => value + 1);
   };
 
-  const restart = () => { setChapter(0); setPlace("cabin"); setStory(chapters[0].text); setInventory([]); setUsedItems([]); setEnding(null); setChoiceCount(0); setMetCharacters([]); setCharacterDialogue(null); setDialogueLines([]); setDialogueIndex(0); setClues([]); setTrust(0); };
+  const restart = () => { setChapter(0); setPlace("cabin"); setStory(chapters[0].text); setInventory([]); setUsedItems([]); setExploredPlaces([]); setPuzzle(null); setPuzzleFeedback(null); setSolvedPuzzles([]); setEnding(null); setChoiceCount(0); setMetCharacters([]); setCharacterDialogue(null); setDialogueLines([]); setDialogueIndex(0); setClues([]); setTrust(0); };
 
   return (
     <div className="space-y-3 trail-game">
@@ -585,11 +632,39 @@ export default function TrailQuest() {
             <span className="trail-action-number">✦</span><span>Talk to {character.name}</span>
           </Button>
         )}
-        {!characterDialogue && current.choices.map((choice, index) => (
-          <Button key={choice.label} variant="outline" className="trail-action" onClick={() => choose(choice)}>
-            <span className="trail-action-number">{index + 1}</span><span>{choice.label}</span>
+        {!characterDialogue && current.choices.map((choice, index) => {
+          const missingItem = choice.requiresItem && !inventory.includes(choice.requiresItem);
+          const missingClue = choice.requiresClue && !clues.includes(choice.requiresClue);
+          const missingTrust = choice.requiresTrust !== undefined && trust < choice.requiresTrust;
+          const locked = Boolean(missingItem || missingClue || missingTrust);
+          const requirement = missingItem ? "Requires: " + choice.requiresItem : missingClue ? "Find the right clue first" : missingTrust ? "Build trust to " + choice.requiresTrust : null;
+          return (
+            <Button key={choice.label} variant="outline" className="trail-action" disabled={locked} onClick={() => choose(choice)}>
+              <span className="trail-action-number">{locked ? "🔒" : index + 1}</span>
+              <span className="flex flex-col gap-1"><span>{choice.label}</span>{requirement && <span className="text-[11px] text-muted-foreground">{requirement}</span>}</span>
+            </Button>
+          );
+        })}
+        <div className="rounded-xl border border-border/70 p-3">
+          <div className="text-sm font-semibold">🧭 Explore & solve</div>
+          <p className="mt-1 text-xs text-muted-foreground">Search this location once to find a useful item and a clue.</p>
+          <Button size="sm" variant="secondary" className="mt-2 w-full" disabled={exploredPlaces.includes(place)} onClick={explorePlace}>
+            {exploredPlaces.includes(place) ? "Location explored ✓" : "Explore " + placeData.name}
           </Button>
-        ))}
+          {(["bridge", "marsh", "lighthouse", "grove"] as Place[]).includes(place) && (
+            <Button size="sm" variant="outline" className="mt-2 w-full" disabled={solvedPuzzles.includes(place)} onClick={startPuzzle}>
+              {solvedPuzzles.includes(place) ? "Challenge solved ✓" : place === "bridge" ? "Play the bell puzzle" : place === "marsh" ? "Solve the mirror path" : place === "lighthouse" ? "Align the lighthouse lens" : "Call the fireflies"}
+            </Button>
+          )}
+          {puzzle && (
+            <div className="mt-3 rounded-lg border border-primary/30 bg-primary/5 p-3">
+              <div className="font-semibold text-sm">{puzzle.title}</div>
+              <p className="mt-1 text-xs leading-5">{puzzle.prompt}</p>
+              <div className="mt-2 flex flex-col gap-2">{puzzle.options.map((option, optionIndex) => <Button key={option} size="sm" variant="outline" className="h-auto min-h-9 whitespace-normal text-left justify-start" onClick={() => answerPuzzle(optionIndex)}>{option}</Button>)}</div>
+            </div>
+          )}
+          {puzzleFeedback && <p className="mt-2 text-xs leading-5 text-muted-foreground" role="status">{puzzleFeedback}</p>}
+        </div>
         <div className="trail-inventory">
           <strong>🎒 Inventory · {inventory.length}</strong>
           {inventory.length === 0 ? <span>Your bag is empty. Talk to people and explore to find useful things.</span> : (
