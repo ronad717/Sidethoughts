@@ -125,9 +125,20 @@ export function useGameCanvas(
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
+    canvas.style.display = "block";
+    canvas.style.background = "transparent";
     resize();
-    const ro = new ResizeObserver(resize);
-    ro.observe(canvas);
+    let ro: ResizeObserver | null = null;
+    try {
+      if (typeof ResizeObserver !== "undefined") {
+        ro = new ResizeObserver(resize);
+        ro.observe(canvas);
+      } else {
+        window.addEventListener("resize", resize);
+      }
+    } catch {
+      window.addEventListener("resize", resize);
+    }
 
     let frame: ((dt: number, w: number, h: number) => void) | null = null;
     const listeners: Array<() => void> = [];
@@ -148,10 +159,16 @@ export function useGameCanvas(
     let last = performance.now();
     let running = true;
     const tick = (now: number) => {
+      if (!running) return;
+      raf = requestAnimationFrame(tick);
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
-      if (frame) frame(dt, w, h);
-      if (running) raf = requestAnimationFrame(tick);
+      try {
+        if (frame && w > 0 && h > 0) frame(dt, w, h);
+      } catch (error) {
+        // Keep the animation loop alive if one drawing operation is unsupported.
+        console.error("Game canvas frame failed:", error);
+      }
     };
     raf = requestAnimationFrame(tick);
 
@@ -171,7 +188,8 @@ export function useGameCanvas(
       running = false;
       cancelAnimationFrame(raf);
       document.removeEventListener("visibilitychange", onVis);
-      ro.disconnect();
+      ro?.disconnect();
+      window.removeEventListener("resize", resize);
       listeners.forEach((off) => off());
       if (typeof cleanupFn === "function") cleanupFn();
     };
@@ -190,7 +208,7 @@ export function Stage({
 }) {
   return (
     <div className={`relative w-full ${ratio} overflow-hidden rounded-2xl border border-border bg-card`}>
-      {canvasRef && <canvas ref={canvasRef} className="h-full w-full touch-none select-none" />}
+      {canvasRef && <canvas ref={canvasRef} className="relative z-10 h-full w-full touch-none select-none" />}
       {children}
     </div>
   );
