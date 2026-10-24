@@ -1,8 +1,8 @@
 import React from "react";
 
-type Props = { visitor?: string; visitorEmoji?: string; selected?: string };
+type Props = { visitor?: string; visitorEmoji?: string; selected?: string; quote?: string; selectedEmoji?: string; offering?: boolean; leaving?: boolean };
 
-export default function ShopScene({ visitor, visitorEmoji, selected }: Props) {
+export default function ShopScene({ visitor, visitorEmoji, selected, quote, selectedEmoji, offering, leaving }: Props) {
   return (
     <div className="shop-scene relative mb-4 overflow-hidden rounded-2xl border-2 border-[#b88d67] bg-[#e8d6b9] text-[#5c4030]" role="img" aria-label="An animated hand-drawn cozy little shop with a visitor, shelves, plants and a glowing window">
       <style>{`
@@ -12,10 +12,10 @@ export default function ShopScene({ visitor, visitorEmoji, selected }: Props) {
         .shop-scene .scene-dust.delay { animation-delay:-3s; }
         .shop-scene .scene-leaf { transform-origin:50% 100%; animation:leaf-sway 3.5s ease-in-out infinite; }
         .shop-scene .scene-bell { transform-origin:50% 0%; animation:bell-sway 5s ease-in-out infinite; }
-        .shop-scene .scene-person { transform-origin:50% 100%; animation:person-breathe 3s ease-in-out infinite; }
+        .shop-scene .scene-person { transform-origin:50% 100%; animation:person-breathe 3s ease-in-out infinite; transition:opacity .55s ease, transform .65s ease; }\n        .shop-scene .scene-person.is-leaving { opacity:0; transform:translate(100px, 30px) scale(.78); }\n        .shop-scene .scene-person.is-arriving { animation:person-arrive .65s ease-out both, person-breathe 3s ease-in-out .65s infinite; }\n        .shop-scene .floating-object { position:absolute; z-index:20; left:48%; top:61%; font-size:2rem; pointer-events:none; animation:object-fly .8s cubic-bezier(.2,.7,.25,1) both; filter:drop-shadow(0 3px 2px #7d563955); }\n        .shop-scene .speech-bubble { position:absolute; z-index:10; left:40%; top:20%; max-width:55%; border:2px solid #9c7454; border-radius:16px; background:#fff9ed; padding:8px 12px; font-size:clamp(10px,2.4vw,14px); line-height:1.3; box-shadow:2px 3px 0 #b88d6733; }\n        .shop-scene .speech-bubble:after { content:""; position:absolute; left:20px; bottom:-8px; width:12px; height:12px; background:#fff9ed; border-right:2px solid #9c7454; border-bottom:2px solid #9c7454; transform:rotate(45deg); }
         .shop-scene .scene-steam { animation:steam-rise 3s ease-out infinite; }
         .shop-scene .scene-heart { animation:heart-pop 2.4s ease-in-out infinite; transform-origin:center; }
-        @keyframes sun-breathe { 0%,100%{opacity:.65;transform:scale(1)} 50%{opacity:1;transform:scale(1.05)} }
+        @keyframes person-arrive { from{opacity:0;transform:translate(70px,15px) scale(.8)} to{opacity:1;transform:translate(0,0) scale(1)} }\n        @keyframes object-fly { 0%{opacity:1;transform:translate(0,30px) scale(.85) rotate(-12deg)} 65%{opacity:1;transform:translate(40px,-48px) scale(1.15) rotate(8deg)} 100%{opacity:0;transform:translate(65px,-65px) scale(.55) rotate(20deg)} }\n        @keyframes sun-breathe { 0%,100%{opacity:.65;transform:scale(1)} 50%{opacity:1;transform:scale(1.05)} }
         @keyframes dust-float { 0%,100%{transform:translate(0,4px);opacity:.2} 50%{transform:translate(7px,-10px);opacity:.8} }
         @keyframes leaf-sway { 0%,100%{transform:rotate(-3deg)} 50%{transform:rotate(5deg)} }
         @keyframes bell-sway { 0%,90%,100%{transform:rotate(0)} 93%{transform:rotate(12deg)} 96%{transform:rotate(-9deg)} }
@@ -25,7 +25,7 @@ export default function ShopScene({ visitor, visitorEmoji, selected }: Props) {
         @media (prefers-reduced-motion: reduce) { .shop-scene * { animation:none !important; } }
       `}</style>
       <div className="absolute left-3 top-3 z-10 rounded-full border border-[#b88d67] bg-[#fff7e8]/90 px-3 py-1 text-[11px] font-semibold tracking-wide shadow-sm">OPEN · COME AS YOU ARE</div>
-      <svg viewBox="0 0 620 300" className="block w-full" aria-hidden="true">
+      {visitor && quote && <div className="speech-bubble">{visitor}: “{quote}”</div>}\n      {offering && selectedEmoji && <div key={selectedEmoji} className="floating-object" aria-hidden="true">{selectedEmoji}</div>}\n      <svg viewBox="0 0 620 300" className="block w-full" aria-hidden="true">
         <defs>
           <linearGradient id="shop-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f8edda"/><stop offset="1" stopColor="#ead2ad"/></linearGradient>
           <linearGradient id="shop-window" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f7d99b"/><stop offset="1" stopColor="#d99d79"/></linearGradient>
@@ -68,7 +68,7 @@ export default function ShopScene({ visitor, visitorEmoji, selected }: Props) {
           <path d="M511 183 Q503 164 515 158 Q527 170 518 183 M526 182 Q527 154 544 154 Q547 173 531 183 M540 183 Q552 165 562 169 Q560 182 545 186" fill="#7f9b76"/>
         </g>
         <g className="scene-bell"><path d="M300 15 V28" stroke="#76523e" strokeWidth="3"/><path d="M289 35 Q290 24 300 24 Q310 24 311 35Z" fill="#d5a85d" stroke="#76523e" strokeWidth="2"/><circle cx="300" cy="36" r="3" fill="#76523e"/></g>
-        <g className="scene-person" transform="translate(258 145)">
+        <g className={"scene-person " + (leaving ? "is-leaving" : "is-arriving")} transform="translate(258 145)">
           <ellipse cx="27" cy="72" rx="28" ry="7" fill="#9d7454" opacity=".35"/>
           <path d="M6 42 Q2 66 8 70 L20 70 L23 50 M34 50 L39 70 L51 70 Q55 55 47 41" fill="#806b79" stroke="#654a46" strokeWidth="3" strokeLinejoin="round"/>
           <path d="M5 26 Q1 40 7 53 Q24 64 46 51 L50 30Z" fill="#b67e68" stroke="#654a46" strokeWidth="3"/>
@@ -85,7 +85,7 @@ export default function ShopScene({ visitor, visitorEmoji, selected }: Props) {
         <path d="M135 228 Q310 219 480 228" fill="none" stroke="#f6e4c9" strokeWidth="2" strokeDasharray="3 7"/>
       </svg>
       <div className="flex items-center justify-between gap-3 bg-[#fff6e5] px-4 py-3 text-xs sm:text-sm">
-        <span className="font-medium">{visitor ? visitor + " is here — take your time." : "A little light is always on for someone."}</span>
+        <span className="font-medium">{leaving ? "Thank you for stopping by…" : visitor ? visitor + " is here — take your time." : "The bell is waiting for the next visitor…"}</span>
         <span className="shrink-0 text-[#9a6d4e]">✦ hand-drawn days ✦</span>
       </div>
     </div>
