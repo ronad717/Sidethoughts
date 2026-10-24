@@ -111,7 +111,7 @@ export default function ShopOfAlmosts() {
     }, 780);
   };
   return <div className="space-y-4">
-    {!person && <section className="rounded-2xl border-2 border-[#b88d67] bg-[#fff6e5] p-4 text-center text-[#60432f] shadow-sm"><p className="text-sm">A quiet little shop, waiting for its first visitor.</p><Button className="mt-3 min-h-12 w-full text-base" onClick={welcome}><Sunrise className="mr-2 h-5 w-5"/>Start the game · Welcome your first visitor</Button></section>}
+    <section className="rounded-2xl border-2 border-[#b88d67] bg-[#fff6e5] p-3 text-center text-[#60432f] shadow-sm"><p className="text-sm">{person ? "Your shop is open. Welcome someone new whenever you are ready." : "Your little shop is quiet. Let’s meet the first visitor."}</p><Button className="mt-2 min-h-12 w-full text-base" onClick={welcome}><Sunrise className="mr-2 h-5 w-5"/>{person ? "Bring in a visitor" : "Start the game · Welcome your first visitor"}</Button></section>
     <ShopScene visitor={person?.name} visitorEmoji={person?.emoji} selected={selected?.id} quote={reply ?? person?.line} selectedEmoji={selected?.emoji} offering={offering} leaving={leaving} />
     <section className="relative overflow-hidden rounded-2xl border border-amber-900/15 bg-[#f5e8d2] p-4 text-[#4e382d] sm:p-5">
       <div className="absolute -right-3 -top-5 text-8xl opacity-10" aria-hidden="true">🪟</div>
