@@ -66,6 +66,9 @@ const dailyEvents = [
 export default function ShopOfAlmosts() {
   const [s,setS] = useCloudSave<Save>("shop-of-almosts-v1",initial);
   const [tab,setTab] = useState<"counter"|"objects"|"stories"|"workshop"|"goals">("counter");
+  const [reply,setReply] = useState<string|null>(null);
+  const [offering,setOffering] = useState(false);
+  const [leaving,setLeaving] = useState(false);
   const person = people.find(p=>p.id===s.current);
   const selected = objects.find(o=>o.id===s.selected);
   const chapter = person ? (s.chapters?.[person.id] ?? 0) : 0;
@@ -73,24 +76,42 @@ export default function ShopOfAlmosts() {
   const welcome = () => {
     const pool=people.filter(p=>!s.completed.includes(p.id)||s.day>1);
     const next=pool[(s.day*3+s.orders*7+s.completed.length)%pool.length];
+    setReply(null); setLeaving(false); setOffering(false);
     setS(v=>({...v,current:next.id,selected:null,message:next.name+" has arrived."}));
     setTab("counter");
   };
   const offer = () => {
-    if(!person||!selected) return;
-    if(selected.id!==person.object) {
-      setS(v=>({...v,coins:Math.max(0,v.coins-2),message:"Not quite what "+person.name+" had in mind. Listen closely and try another object."}));
-      return;
-    }
-    const newStories=s.stories.includes(person.id)?s.stories:[...s.stories,person.id];
-    const kindness=s.kindness+12;
-    const nextChapter=Math.min(3,(s.chapters?.[person.id]??0)+1);
-    const base={...s,coins:s.coins+person.reward+(s.room>=2?3:0)+event.bonus,kindness,level:Math.floor(kindness/60)+1,completed:[...new Set([...s.completed,person.id])],stories:newStories,chapters:{...(s.chapters??{}),[person.id]:nextChapter},current:null,selected:null,orders:s.orders+1,message:(chapterStories[person.id]?.[Math.min(chapter,2)]??person.story)};
-    const earned=milestoneList.filter(m=>m.done(base)&&!(s.milestones??[]).includes(m.id));
-    setS({...base,coins:base.coins+earned.reduce((total,m)=>total+m.reward,0),milestones:[...(s.milestones??[]),...earned.map(m=>m.id)]});
+    if(!person||!selected||offering) return;
+    setOffering(true);
+    window.setTimeout(() => {
+      setOffering(false);
+      if(selected.id!==person.object) {
+        setS(v=>({...v,coins:Math.max(0,v.coins-2),message:"Not quite what "+person.name+" had in mind. Listen closely and try another object."}));
+        return;
+      }
+      const visitorId=person.id;
+      const visitorName=person.name;
+      const newStories=s.stories.includes(visitorId)?s.stories:[...s.stories,visitorId];
+      const kindness=s.kindness+12;
+      const nextChapter=Math.min(3,(s.chapters?.[visitorId]??0)+1);
+      const base={...s,coins:s.coins+person.reward+(s.room>=2?3:0)+event.bonus,kindness,level:Math.floor(kindness/60)+1,completed:[...new Set([...s.completed,visitorId])],stories:newStories,chapters:{...(s.chapters??{}),[visitorId]:nextChapter},current:null,selected:null,orders:s.orders+1,message:(chapterStories[visitorId]?.[Math.min(chapter,2)]??person.story)};
+      const earned=milestoneList.filter(m=>m.done(base)&&!(s.milestones??[]).includes(m.id));
+      setS({...base,coins:base.coins+earned.reduce((total,m)=>total+m.reward,0),milestones:[...(s.milestones??[]),...earned.map(m=>m.id)]});
+      setLeaving(true);
+      window.setTimeout(() => {
+        setLeaving(false);
+        setS(v=>{
+          const pool=people.filter(p=>!v.completed.includes(p.id));
+          if(!pool.length) return {...v,current:null,selected:null,message:"Every regular has shared a little story with you. The shop is full of memories."};
+          const next=pool[(v.day*3+v.orders*7+v.completed.length)%pool.length];
+          setReply(null);
+          return {...v,current:next.id,selected:null,message:next.name+" has arrived."};
+        });
+      }, 850);
+    }, 780);
   };
   return <div className="space-y-4">
-    <ShopScene visitor={person?.name} visitorEmoji={person?.emoji} selected={selected?.id} />
+    <ShopScene visitor={person?.name} visitorEmoji={person?.emoji} selected={selected?.id} quote={reply ?? person?.line} selectedEmoji={selected?.emoji} offering={offering} leaving={leaving} />
     <section className="relative overflow-hidden rounded-2xl border border-amber-900/15 bg-[#f5e8d2] p-4 text-[#4e382d] sm:p-5">
       <div className="absolute -right-3 -top-5 text-8xl opacity-10" aria-hidden="true">🪟</div>
       <div className="relative flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-[.18em] text-[#8c6249]">A tiny life, in little things</p><h2 className="mt-1 text-2xl font-semibold">The Little Shop of Almosts</h2><p className="mt-1 text-sm text-[#765844]">No timer, no rush. There is always another little story to find.</p></div><div className="rounded-xl bg-[#fff8ec] px-3 py-2 text-center"><div className="text-xs">DAY</div><div className="text-2xl font-bold">{s.day}</div></div></div>
@@ -100,7 +121,7 @@ export default function ShopOfAlmosts() {
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">{[{id:"counter",label:"Counter",Icon:Store},{id:"objects",label:"Objects",Icon:Package},{id:"stories",label:"Stories",Icon:BookOpen},{id:"workshop",label:"Workshop",Icon:Hammer},{id:"goals",label:"Goals",Icon:Trophy}].map(t=><Button key={t.id} variant={tab===t.id?"default":"secondary"} onClick={()=>setTab(t.id as "counter"|"objects"|"stories"|"workshop"|"goals")}><t.Icon className="mr-1 h-4 w-4"/>{t.label}{t.id==="stories"?" ("+s.stories.length+")":t.id==="goals"?" ("+(s.milestones??[]).length+"/"+milestoneList.length+")":""}</Button>)}</div>
     {tab==="counter"&&<div className="space-y-3">
       <section className="rounded-2xl border bg-card p-4"><div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">The counter</h3><span className="text-xs text-muted-foreground">{s.orders} orders completed</span></div>
-      {person?<div className="space-y-3"><div className="flex gap-3"><div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-muted text-3xl">{person.emoji}</div><div><div className="font-semibold">{person.name}</div><div className="text-xs text-muted-foreground">{person.mood}</div><p className="mt-2 text-sm italic">“{person.line}”</p></div></div><div className="rounded-xl border bg-muted/30 p-3"><div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Their request</div><p className="mt-1 text-sm">{person.request}</p></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{objects.map(o=><button key={o.id} onClick={()=>setS(v=>({...v,selected:o.id}))} className={"rounded-xl border p-3 text-left "+(s.selected===o.id?"border-primary bg-primary/10":"bg-background hover:bg-muted")}><span className="text-2xl">{o.emoji}</span><div className="mt-1 text-sm font-medium">{o.name}</div><div className="mt-1 text-[11px] text-muted-foreground">{o.clue}</div></button>)}</div>{selected&&<div className="rounded-xl border border-primary/30 bg-primary/5 p-3"><div className="font-medium">{selected.emoji} {selected.name}</div><p className="mt-1 text-sm text-muted-foreground">{selected.clue}</p><Button className="mt-3 w-full" onClick={offer}>Offer this object</Button></div>}<Button variant="ghost" className="w-full" onClick={()=>setS(v=>({...v,current:null,selected:null,message:person.name+" decides to browse. They may return another day."}))}>Let them browse for now</Button></div>:<div className="py-5 text-center"><div className="text-5xl">🔔</div><p className="mt-3 font-medium">The shop is waiting</p><p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">{s.message}</p><Button className="mt-4" onClick={welcome}><Sunrise className="mr-2 h-4 w-4"/>Welcome a visitor</Button></div>}
+      {person?<div className="space-y-3"><div className="flex gap-3"><div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-muted text-3xl">{person.emoji}</div><div><div className="font-semibold">{person.name}</div><div className="text-xs text-muted-foreground">{person.mood}</div><p className="mt-2 text-sm italic">“{person.line}”</p></div></div><div className="rounded-xl border bg-muted/30 p-3"><div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Their request</div><p className="mt-1 text-sm">{person.request}</p></div><div className="rounded-xl border border-amber-900/15 bg-[#fff6e5] p-3 text-[#60432f]"><p className="mb-2 text-xs font-semibold uppercase tracking-wide">What will you say?</p><div className="grid gap-2 sm:grid-cols-3">{[ "That sounds like it means a lot to you.", "Tell me a little more about that.", "I hope this brings you a small bit of comfort." ].map((line,i)=><button key={line} onClick={()=>setReply([line, "I’m listening. You don’t have to explain everything at once.", "I’m glad you came in today."][i])} className={"rounded-xl border px-3 py-2 text-left text-sm transition hover:-translate-y-0.5 hover:bg-white "+(reply===["That sounds like it means a lot to you.","I’m listening. You don’t have to explain everything at once.","I’m glad you came in today."][i]?"border-[#a77752] bg-white shadow-sm":"border-[#e0c7a8] bg-[#fffaf0]")}>{line}</button>)}</div></div><div className="rounded-xl border-2 border-[#c99e76] bg-[#ead2ad] p-3"><div className="mb-2 flex items-center justify-between"><p className="text-xs font-semibold uppercase tracking-wide text-[#76523e]">Little things on the counter</p><span className="text-xs text-[#76523e]">tap to pick up</span></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-3">{objects.map(o=><button key={o.id} onClick={()=>setS(v=>({...v,selected:o.id}))} className={"rounded-xl border p-3 text-left "+(s.selected===o.id?"border-primary bg-primary/10":"bg-background hover:bg-muted")}><span className="text-2xl">{o.emoji}</span><div className="mt-1 text-sm font-medium">{o.name}</div><div className="mt-1 text-[11px] text-muted-foreground">{o.clue}</div></button>)}</div>{selected&&<div className="rounded-xl border border-primary/30 bg-primary/5 p-3"><div className="font-medium">{selected.emoji} {selected.name}</div><p className="mt-1 text-sm text-muted-foreground">{selected.clue}</p><Button className="mt-3 w-full" disabled={offering} onClick={offer}>{offering?"Sending it over…":"Offer this object ✨"}</Button></div>}<Button variant="ghost" className="w-full" onClick={()=>{setLeaving(true);window.setTimeout(()=>{setLeaving(false);setReply(null);setS(v=>({...v,current:null,selected:null,message:person.name+" waves goodbye. The bell rings softly behind them."}));},650)}}>Let them browse for now</Button></div>:<div className="py-5 text-center"><div className="text-5xl">🔔</div><p className="mt-3 font-medium">The shop is waiting</p><p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">{s.message}</p><Button className="mt-4" onClick={welcome}><Sunrise className="mr-2 h-4 w-4"/>Welcome a visitor</Button></div>}
       {!person&&<Button variant="secondary" className="mt-3 w-full" onClick={()=>setS(v=>({...v,day:v.day+1,current:null,selected:null,message:"Day "+(v.day+1)+". A fresh page, a freshly swept floor, and someone new to meet."}))}>Close day & start tomorrow</Button>}</section>
       <section className="rounded-2xl border bg-card p-4"><div className="flex items-center gap-2"><Sparkles className="h-5 w-5"/><h3 className="font-semibold">Make the shop yours</h3></div><p className="mt-1 text-sm text-muted-foreground">Spend your earnings on upgrades. Each one changes your shop and gives you a little more to work toward.</p><div className="mt-3 space-y-2">{upgrades.map((u,i)=><div key={u.name} className="flex items-center gap-3 rounded-xl border p-3"><div className="text-2xl">{u.emoji}</div><div className="min-w-0 flex-1"><div className="text-sm font-medium">{u.name} {s.room>i&&<span className="text-xs text-emerald-600">· owned</span>}</div><div className="text-xs text-muted-foreground">{["More room for unusual finds.","A new corner to restore rare objects.","A sunlit home for special discoveries."][i]}</div></div><Button size="sm" disabled={s.room!==i||s.coins<u.cost} onClick={()=>setS(v=>({...v,coins:v.coins-u.cost,room:i+1,message:u.name+" is ready! The shop feels more like yours."}))}>{s.room>i?"Owned":u.cost+" 🪙"}</Button></div>)}</div></section>
       <div className="rounded-xl border border-amber-900/10 bg-[#fbf0dd] p-3 text-[#60432f]"><div className="flex items-center gap-2 font-semibold"><Gift className="h-4 w-4"/>{event.title}</div><p className="mt-1 text-sm">{event.desc}</p><p className="mt-2 text-xs opacity-75">Daily event · Changes when you start a new day</p></div><div className="rounded-xl border bg-muted/30 p-3 text-sm"><div className="font-medium">A note from the shop</div><p className="mt-1 text-muted-foreground">{s.message}</p></div>
