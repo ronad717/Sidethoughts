@@ -82,7 +82,7 @@ export default function ShopScene({ visitor, visitorEmoji, selected, quote, sele
         <g className="scene-dust" fill="#fff4d5"><circle cx="137" cy="88" r="3"/><circle cx="376" cy="75" r="2.5"/><circle cx="375" cy="190" r="2"/></g>
         <g className="scene-dust delay" fill="#fff4d5"><circle cx="225" cy="168" r="2.5"/><circle cx="365" cy="115" r="2"/><circle cx="580" cy="215" r="3"/></g>
         <g className="scene-heart" transform="translate(320 155)"><path d="M0 7 C-18 -5 -13 -18 -4 -15 L0 -10 L4 -15 C13 -18 18 -5 0 7Z" fill="#c97c70" stroke="#925c4b" strokeWidth="1.5"/></g>
-        <path d="M135 228 Q310 219 480 228" fill="none" stroke="#f6e4c9" strokeWidth="2" strokeDasharray="3 7"/>
+        <g aria-label="Items displayed on the counter" fontSize="22" textAnchor="middle"><rect x="132" y="211" width="254" height="29" rx="8" fill="#f1d9b6" stroke="#9a6d4e" strokeWidth="1.5"/><text x="157" y="233">🌙</text><text x="203" y="233">🗝️</text><text x="249" y="233">🎵</text><text x="295" y="233">🌼</text><text x="341" y="233">🧵</text><text x="367" y="233">⭐</text></g>\n        <path d="M135 228 Q310 219 480 228" fill="none" stroke="#f6e4c9" strokeWidth="2" strokeDasharray="3 7"/>
       </svg>
       <div className="flex items-center justify-between gap-3 bg-[#fff6e5] px-4 py-3 text-xs sm:text-sm">
         <span className="font-medium">{leaving ? "Thank you for stopping by…" : visitor ? visitor + " is here — take your time." : "The bell is waiting for the next visitor…"}</span>
