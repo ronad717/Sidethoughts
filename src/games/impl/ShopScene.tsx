@@ -68,7 +68,7 @@ export default function ShopScene({ visitor, visitorEmoji, selected, quote, sele
           <path d="M511 183 Q503 164 515 158 Q527 170 518 183 M526 182 Q527 154 544 154 Q547 173 531 183 M540 183 Q552 165 562 169 Q560 182 545 186" fill="#7f9b76"/>
         </g>
         <g className="scene-bell"><path d="M300 15 V28" stroke="#76523e" strokeWidth="3"/><path d="M289 35 Q290 24 300 24 Q310 24 311 35Z" fill="#d5a85d" stroke="#76523e" strokeWidth="2"/><circle cx="300" cy="36" r="3" fill="#76523e"/></g>
-        <g className={"scene-person " + (leaving ? "is-leaving" : "is-arriving")} transform="translate(258 145)">
+        {visitor && <g className={"scene-person " + (leaving ? "is-leaving" : "is-arriving")} transform="translate(258 145)">
           <ellipse cx="27" cy="72" rx="28" ry="7" fill="#9d7454" opacity=".35"/>
           <path d="M6 42 Q2 66 8 70 L20 70 L23 50 M34 50 L39 70 L51 70 Q55 55 47 41" fill="#806b79" stroke="#654a46" strokeWidth="3" strokeLinejoin="round"/>
           <path d="M5 26 Q1 40 7 53 Q24 64 46 51 L50 30Z" fill="#b67e68" stroke="#654a46" strokeWidth="3"/>
@@ -78,7 +78,7 @@ export default function ShopScene({ visitor, visitorEmoji, selected, quote, sele
           <path d={selected ? "M20 29 Q27 36 35 28" : "M21 29 Q27 31 33 29"} fill="none" stroke="#654a46" strokeWidth="2" strokeLinecap="round"/>
           <path d="M5 40 Q-4 38 -3 29 M48 40 Q58 36 56 28" fill="none" stroke="#654a46" strokeWidth="4" strokeLinecap="round"/>
           <text x="27" y="-8" textAnchor="middle" fontSize="12" fill="#654a46">{visitorEmoji || "♡"}</text>
-        </g>
+        </g>}
         <g className="scene-dust" fill="#fff4d5"><circle cx="137" cy="88" r="3"/><circle cx="376" cy="75" r="2.5"/><circle cx="375" cy="190" r="2"/></g>
         <g className="scene-dust delay" fill="#fff4d5"><circle cx="225" cy="168" r="2.5"/><circle cx="365" cy="115" r="2"/><circle cx="580" cy="215" r="3"/></g>
         <g className="scene-heart" transform="translate(320 155)"><path d="M0 7 C-18 -5 -13 -18 -4 -15 L0 -10 L4 -15 C13 -18 18 -5 0 7Z" fill="#c97c70" stroke="#925c4b" strokeWidth="1.5"/></g>
