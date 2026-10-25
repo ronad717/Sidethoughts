@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Sparkles, Copy, Download, Circle, Square, Mic } from "lucide-react";
+import { AdVideoBuilder } from "@/components/AdVideoBuilder";
 
 type AdPlan = { hook: string; scenes: { title: string; visual: string; camera: string; audio: string; caption: string; text: string }[]; caption: string; hashtags: string[] };
 const formats = ["POV / relatable", "Fast problem → solution", "Comment-reply style", "Mini storytime", "Screen-recording explainer"];
@@ -124,6 +125,8 @@ export function AdAgentTab() {
     <Textarea value={trend} onChange={e => setTrend(e.target.value)} placeholder="Paste a current TikTok/Instagram trend, sound, meme or creator format here…" rows={3}/>
     <Button onClick={generate} disabled={loading} className="w-full">{loading ? "Writing…" : <><Sparkles className="w-4 h-4 mr-2"/>Write the shot list</>}</Button>
     {plan && <div className="rounded-xl border border-border bg-card p-4 space-y-3"><div className="flex items-center justify-between"><b className="text-sm">{platform} campaign</b><div className="flex gap-1"><Button variant="ghost" size="icon" onClick={copyPlan} aria-label="Copy"><Copy className="w-4 h-4"/></Button>{videoUrl && <a href={videoUrl} download="sidethoughts-ad.webm"><Button variant="ghost" size="icon" aria-label="Download"><Download className="w-4 h-4"/></Button></a>}</div></div><div><div className="text-xs text-muted-foreground">Hook</div><div className="text-sm font-medium">{plan.hook}</div></div><ol className="space-y-2">{plan.scenes.map((s,i)=><li key={i} className="rounded-lg bg-muted/40 p-3 space-y-1"><b className="text-xs">{s.title}</b><div className="text-sm font-medium">{s.text}</div>{s.caption && <div className="text-xs text-primary">On-screen: "{s.caption}"</div>}<div className="text-xs text-muted-foreground">Visual: {s.visual}</div>{s.camera && <div className="text-xs text-muted-foreground">Camera: {s.camera}</div>}{s.audio && <div className="text-xs text-muted-foreground">Audio: {s.audio}</div>}</li>)}</ol><div className="text-sm">{plan.caption}</div><div className="text-xs text-primary">{plan.hashtags.join(" ")}</div>
+
+      <AdVideoBuilder plan={plan} platform={platform} />
 
       <div className="rounded-lg border border-border bg-muted/30 p-3 space-y-2">
         <p className="text-xs text-muted-foreground">Follow the shot list above while you record — pick the Sidethoughts tab (or your whole screen) when the browser asks. This is a genuine recording of the real site, not a generated video.</p>

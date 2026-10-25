@@ -18,7 +18,7 @@ function fallback(platform: string, format: string, goal: string, trend: string)
       hook,
       scenes: [
         {
-          title: "0–3s",
+          title: "0–6s",
           visual: "Handheld selfie, start mid-thought. No intro, logo animation, or polished title card.",
           camera: "Front camera, slightly too close/off-center like a real selfie video, not framed perfectly.",
           audio: "Room tone only — no music yet. Voice sounds normal, not mic'd.",
@@ -26,7 +26,7 @@ function fallback(platform: string, format: string, goal: string, trend: string)
           text: hook,
         },
         {
-          title: "3–6s",
+          title: "6–12s",
           visual: "Normal bedroom/desk shot with a tiny pause before the next line.",
           camera: "Same handheld angle, minor natural shake, no cuts.",
           audio: "Still no music — a quiet room-noise beat, then the voice continues.",
@@ -34,7 +34,7 @@ function fallback(platform: string, format: string, goal: string, trend: string)
           text: "I just wanted somewhere to put the thought without turning it into a whole conversation.",
         },
         {
-          title: "6–9s",
+          title: "12–18s",
           visual: "Real screen recording of the actual Sidethoughts site, scrolled at normal human speed — no zoom effects.",
           camera: "Screen-record only, phone held naturally, slight cursor/finger visible tapping.",
           audio: "Light, quiet background music fades in under the voice, not over it.",
@@ -42,7 +42,7 @@ function fallback(platform: string, format: string, goal: string, trend: string)
           text: "I opened Sidethoughts, picked a room, and wrote it out.",
         },
         {
-          title: "9–12s",
+          title: "18–24s",
           visual: "Back to the creator. Natural reaction and imperfect timing; no exaggerated acting.",
           camera: "Cut back to selfie framing, same lighting as scene 1 for continuity.",
           audio: "Music continues quietly under the voice.",
@@ -50,7 +50,7 @@ function fallback(platform: string, format: string, goal: string, trend: string)
           text: "Honestly, that was enough. I didn't need a big speech.",
         },
         {
-          title: "12–15s",
+          title: "24–30s",
           visual: "Hold on the real website briefly. Small corner caption instead of a giant CTA.",
           camera: "Screen recording again, static hold, no dramatic zoom or flashy transition.",
           audio: "Music dips slightly, no sound effect stinger on the CTA.",
@@ -131,15 +131,15 @@ export const Route = createFileRoute("/api/creator/ad-agent")({
           const key = process.env.OPENAI_API_KEY;
           if (!key) return Response.json(fallbackPlan);
 
-          const prompt = `Create one believable 15-second ${platform} creator ad for Sidethoughts, a moderated site for anonymous venting/chatting.
+          const prompt = `Create one believable 30-second ${platform} creator short for Sidethoughts, a moderated site for anonymous venting/chatting.
 The ad must feel like a real person casually recommending something they use, not an agency commercial and not synthetic/AI-looking.
 Use imperfect short spoken lines, natural pauses, ordinary lighting, handheld framing, one normal location, a real screen recording of the website, subtle captions, and a soft CTA.
 Do not invent statistics, testimonials, medical/therapy claims, dramatic stock-ad language, fake UI, fake comments, or impossible visuals.
 Do not make the creator sound scripted or overly polished.
 Format: ${format}. Goal: ${goal}. Trend reference: ${trend || "none"}.
-Return exactly five scenes covering 0–15 seconds. For every single scene, fill in all six fields with real,
+Build a clear five-beat micro-story across 0–30 seconds: (1) an intriguing hook, (2) establish the question/problem, (3) deepen it with a surprising detail, (4) reveal/payoff, and (5) a memorable ending with a gentle Sidethoughts mention only if it fits the goal. The story should be interesting even to someone who never clicks or buys anything. Use a varied visual progression and motivated camera movement; avoid repeating the same scene with different captions. Return exactly five scenes covering 0–30 seconds, roughly six seconds each. For every single scene, fill in all six fields with real,
 specific detail — never leave one vague or generic:
-- title: the time range, e.g. "0–3s".
+- title: the time range, e.g. "0–6s".
 - visual: what's physically happening/shown in the shot.
 - camera: framing, angle, movement, and any cut — treat this like a real shot list, not a summary.
 - audio: what's actually audible in that moment (room tone, quiet music fading in/out, no sound effects/stingers).
