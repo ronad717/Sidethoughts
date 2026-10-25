@@ -12,7 +12,7 @@ const STYLES: Style[] = ["Cinematic science", "Cosmic mystery", "Dreamlike thoug
 
 function wrapText(ctx: CanvasRenderingContext2D, value: string, maxWidth: number) {
   const lines: string[] = []; let line = "";
-  for (const word of value.split(/\\s+/)) {
+  for (const word of value.split(/\s+/)) {
     const test = line ? line + " " + word : word;
     if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = word; } else line = test;
   }
@@ -50,14 +50,16 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
     const segment = DURATION / count;
     const sceneIndex = Math.min(count - 1, Math.floor(t / segment));
     const scene = plan.scenes[sceneIndex];
-    const local = (t - sceneIndex * segment) / segment;\n    const sceneProgress = ease(local);\n    const transition = Math.min(ease(local / 0.14), ease((1 - local) / 0.14));\n    const cameraZoom = 1 + sceneProgress * 0.12;
+    const local = (t - sceneIndex * segment) / segment;
+    const sceneProgress = ease(local);
+    const cameraZoom = 1 + sceneProgress * 0.12;
     const fadeIn = ease(local / 0.18);
     const fadeOut = ease((1 - local) / 0.18);
     const alpha = animate ? Math.min(fadeIn, fadeOut) : 1;
     const drift = animate ? local : 0;
     const isCosmic = style === "Cosmic mystery";
     const isDream = style === "Dreamlike thoughts";
-        const palette = [
+    const palette = [
       ["#030611", "#14213a", "#5a3949"],
       ["#07101b", "#23404c", "#d17b55"],
       ["#10101f", "#3b3457", "#bd806b"],
@@ -72,7 +74,9 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
     ctx.fillStyle = bg; ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     // A layered, procedural atmosphere: stars, dust and distant light, not a stock card.
-    const glowX = [500, 210, 520, 350, 460][sceneIndex % 5];\n    const glowY = [280, 410, 250, 330, 470][sceneIndex % 5];\n    const glow = ctx.createRadialGradient(glowX + Math.sin(t / 2400) * 75, glowY, 5, glowX, glowY, 560);
+    const glowX = [500, 210, 520, 350, 460][sceneIndex % 5];
+    const glowY = [280, 410, 250, 330, 470][sceneIndex % 5];
+    const glow = ctx.createRadialGradient(glowX + Math.sin(t / 2400) * 75, glowY, 5, glowX, glowY, 560);
     glow.addColorStop(0, isDream ? "rgba(216,143,179,.22)" : "rgba(111,167,224,.23)");
     glow.addColorStop(1, "rgba(8,12,28,0)");
     ctx.fillStyle = glow; ctx.fillRect(0, 0, WIDTH, 850);
@@ -165,7 +169,7 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
     ctx.fillText(isCosmic ? "A QUESTION ABOUT THE UNIVERSE" : isDream ? "A THOUGHT WORTH KEEPING" : "SCIENCE • CURIOSITY • WONDER", 48, 78);
     ctx.fillStyle = "rgba(226,233,249,.38)"; ctx.fillRect(48, 100, 90, 2);
 
-    const headline = (scene?.text || plan.hook || "What if everything changed?").replace(/\\s+/g, " ").trim();
+    const headline = (scene?.text || plan.hook || "What if everything changed?").replace(/\s+/g, " ").trim();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = "#f6f3ed";
     const words = wrapText(ctx, headline, WIDTH - 96);
