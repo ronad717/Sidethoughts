@@ -7,7 +7,7 @@ import { toast } from "sonner";
 type Scene = { title: string; visual: string; camera: string; audio: string; caption: string; text: string };
 type AdPlan = { hook: string; scenes: Scene[]; caption: string; hashtags: string[] };
 type Style = "Cinematic science" | "Cosmic mystery" | "Dreamlike thoughts";
-const WIDTH = 720, HEIGHT = 1280, DURATION = 18000;
+const WIDTH = 720, HEIGHT = 1280, DURATION = 30000;
 const STYLES: Style[] = ["Cinematic science", "Cosmic mystery", "Dreamlike thoughts"];
 
 function wrapText(ctx: CanvasRenderingContext2D, value: string, maxWidth: number) {
@@ -50,7 +50,7 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
     const segment = DURATION / count;
     const sceneIndex = Math.min(count - 1, Math.floor(t / segment));
     const scene = plan.scenes[sceneIndex];
-    const local = (t - sceneIndex * segment) / segment;
+    const local = (t - sceneIndex * segment) / segment;\n    const sceneProgress = ease(local);\n    const transition = Math.min(ease(local / 0.14), ease((1 - local) / 0.14));\n    const cameraZoom = 1 + sceneProgress * 0.12;
     const fadeIn = ease(local / 0.18);
     const fadeOut = ease((1 - local) / 0.18);
     const alpha = animate ? Math.min(fadeIn, fadeOut) : 1;
@@ -61,15 +61,51 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
       ? ["#030611", "#101a36", "#392b56"]
       : isDream ? ["#080b14", "#22253d", "#49364b"] : ["#05080e", "#132238", "#3a3048"];
 
+    const palette = [
+      ["#030611", "#14213a", "#5a3949"],
+      ["#07101b", "#23404c", "#d17b55"],
+      ["#10101f", "#3b3457", "#bd806b"],
+      ["#02050c", "#0d1930", "#1b3e4d"],
+      ["#06070d", "#201d30", "#493344"]
+    ][sceneIndex % 5];
+    const sceneColors = style === "Dreamlike thoughts"
+      ? ["#090a14", "#30273d", "#674451"]
+      : style === "Cosmic mystery" ? ["#02040d", "#101a3a", "#493b65"] : palette;
     const bg = ctx.createLinearGradient(0, 0, WIDTH * (0.3 + drift), HEIGHT);
-    bg.addColorStop(0, colors[0]); bg.addColorStop(0.52, colors[1]); bg.addColorStop(1, colors[2]);
+    bg.addColorStop(0, sceneColors[0]); bg.addColorStop(0.52, sceneColors[1]); bg.addColorStop(1, sceneColors[2]);
     ctx.fillStyle = bg; ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     // A layered, procedural atmosphere: stars, dust and distant light, not a stock card.
-    const glow = ctx.createRadialGradient(360 + Math.sin(t / 2400) * 75, 365, 5, 360, 365, 520);
+    const glowX = [500, 210, 520, 350, 460][sceneIndex % 5];\n    const glowY = [280, 410, 250, 330, 470][sceneIndex % 5];\n    const glow = ctx.createRadialGradient(glowX + Math.sin(t / 2400) * 75, glowY, 5, glowX, glowY, 560);
     glow.addColorStop(0, isDream ? "rgba(216,143,179,.22)" : "rgba(111,167,224,.23)");
     glow.addColorStop(1, "rgba(8,12,28,0)");
     ctx.fillStyle = glow; ctx.fillRect(0, 0, WIDTH, 850);
+    // Each chapter changes the environment, not just the caption.
+    const sceneKind = sceneIndex % 5;
+    if (sceneKind === 1) {
+      // A giant horizon glow, like a world at sunrise.
+      const horizon = ctx.createLinearGradient(0, 430, 0, 890);
+      horizon.addColorStop(0, "rgba(255,181,121,0)");
+      horizon.addColorStop(.65, "rgba(255,153,103,.28)");
+      horizon.addColorStop(1, "rgba(255,181,121,0)");
+      ctx.fillStyle = horizon; ctx.fillRect(0, 400, WIDTH, 500);
+    } else if (sceneKind === 2) {
+      // A passing cloud bank / nebula with slow lateral movement.
+      for (let i = 0; i < 9; i++) {
+        const x = ((i * 103 + (animate ? t * (0.012 + i * .001) : 0)) % (WIDTH + 180)) - 90;
+        const y = 220 + i * 43;
+        const cloud = ctx.createRadialGradient(x, y, 2, x, y, 145 + (i % 3) * 35);
+        cloud.addColorStop(0, "rgba(184,156,215,.10)");
+        cloud.addColorStop(1, "rgba(184,156,215,0)");
+        ctx.fillStyle = cloud; ctx.fillRect(x - 190, y - 150, 380, 300);
+      }
+    } else if (sceneKind === 3) {
+      // A distant eclipse ring gives this chapter a distinct silhouette.
+      ctx.strokeStyle = "rgba(165,206,235,.26)"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(355, 355, 168 + (animate ? Math.sin(t / 900) * 4 : 0), 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = "rgba(165,206,235,.08)"; ctx.lineWidth = 22;
+      ctx.beginPath(); ctx.arc(355, 355, 190, 0, Math.PI * 2); ctx.stroke();
+    }
 
     for (let i = 0; i < 125; i++) {
       const x = hash(i + 8) * WIDTH;
@@ -82,8 +118,8 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
     ctx.globalAlpha = 1;
 
     // Oversized celestial subject shifts slightly with the camera move.
-    const cx = isCosmic ? 470 : 515, cy = 300 - (animate ? local * 24 : 0);
-    const radius = isDream ? 116 : 145;
+    const cx = [515, 230, 500, 355, 450][sceneIndex % 5] + (animate ? Math.sin(t / 1800) * 18 : 0), cy = [300, 390, 260, 350, 420][sceneIndex % 5] - (animate ? local * 34 : 0);
+    const radius = (isDream ? 116 : 145) * (sceneIndex === 3 ? .72 : 1);
     const orb = ctx.createRadialGradient(cx - radius * .34, cy - radius * .4, 3, cx, cy, radius * 1.2);
     orb.addColorStop(0, isDream ? "#f4c9d8" : "#f6e9d2");
     orb.addColorStop(.55, isCosmic ? "#c6c8f2" : "#d4d9ed");
@@ -94,12 +130,12 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
 
     // Distant ridgelines create scale and a cinematic horizon.
     for (let layer = 0; layer < 4; layer++) {
-      const base = 690 + layer * 92;
+      const base = 670 + layer * 96 + [0, 30, -25, 10, 42][sceneIndex % 5];
       ctx.beginPath(); ctx.moveTo(0, HEIGHT);
       for (let x = 0; x <= WIDTH; x += 12) {
         const wave = Math.sin(x * (.008 + layer * .002) + layer * 2.1) * (46 + layer * 10)
           + Math.sin(x * .021 + layer) * 18;
-        ctx.lineTo(x, base - wave + (animate ? Math.sin(t / 2300 + layer) * 12 : 0));
+        ctx.lineTo(x, base - wave + (animate ? Math.sin(t / 2300 + layer) * 12 : 0) + (animate ? Math.sin(t / 2200 + x / 130 + layer) * 3 : 0));
       }
       ctx.lineTo(WIDTH, HEIGHT); ctx.closePath();
       ctx.fillStyle = ["rgba(12,20,37,.36)", "rgba(10,17,31,.58)", "rgba(7,11,21,.8)", "#05070d"][layer];
@@ -141,7 +177,7 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
     ctx.font = "700 " + fontSize + "px system-ui, sans-serif";
     const shown = words.slice(0, 5);
     const blockHeight = shown.length * (fontSize * 1.13);
-    const startY = 850 - blockHeight / 2 + (animate ? (1 - fadeIn) * 34 : 0);
+    const startY = 850 - blockHeight / 2 + (animate ? (1 - fadeIn) * 70 : 0);
     shown.forEach((line, i) => ctx.fillText(line, 48, startY + i * fontSize * 1.13));
 
     const caption = scene?.caption || (sceneIndex === count - 1 ? "Follow the thought a little further." : "");
@@ -154,7 +190,7 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
     // Branding is a quiet end-card detail, not a hard-sell banner.
     const isLast = sceneIndex === count - 1;
     ctx.fillStyle = "rgba(238,240,250,.76)"; ctx.font = "500 17px system-ui, sans-serif";
-    ctx.fillText(isLast ? "A quieter corner of the internet  ·  Sidethoughts" : "ST / " + String(sceneIndex + 1).padStart(2, "0"), 48, 1168);
+    ctx.fillText(isLast ? "A quieter corner of the internet  ·  Sidethoughts" : "CHAPTER " + String(sceneIndex + 1).padStart(2, "0") + "  /  " + String(count).padStart(2, "0"), 48, 1168);
     ctx.fillStyle = "rgba(255,255,255,.25)"; roundRect(ctx, 48, 1200, WIDTH - 96, 2, 1); ctx.fill();
     ctx.fillStyle = "rgba(230,220,255,.9)"; roundRect(ctx, 48, 1200, (WIDTH - 96) * (t / DURATION), 2, 1); ctx.fill();
     ctx.globalAlpha = 1;
@@ -209,7 +245,7 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
   return <section className="rounded-xl border border-border p-3 sm:p-4 space-y-3">
     <div>
       <h4 className="font-semibold text-sm">Cinematic video maker</h4>
-      <p className="text-xs text-muted-foreground mt-1">Creates an original animated 9:16 short with a moving celestial scene, atmospheric layers, drifting particles, eased transitions and editorial captions. It is free procedural motion graphics—not realistic AI-generated footage.</p>
+      <p className="text-xs text-muted-foreground mt-1">Builds a 30-second, five-chapter cinematic short: changing environments, sunrise horizons, drifting nebula clouds, eclipse reveals, layered landscapes, camera movement and eased scene transitions. Free original motion graphics—not realistic AI-generated footage.</p>
     </div>
     <Select value={style} onValueChange={value => setStyle(value as Style)} disabled={playing || recording}>
       <SelectTrigger><SelectValue /></SelectTrigger>
@@ -222,7 +258,7 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
       <Button variant="secondary" onClick={createVideo} disabled={playing || recording}><Download className="w-4 h-4 mr-2" />Create video</Button>
       <Button variant="ghost" onClick={reset}><RotateCcw className="w-4 h-4 mr-2" />Reset</Button>
     </div>
-    {recording && <p className="text-xs text-muted-foreground">Rendering in real time for 18 seconds. Keep this panel open until it finishes.</p>}
+    {recording && <p className="text-xs text-muted-foreground">Rendering in real time for 30 seconds. Keep this panel open until it finishes.</p>}
     {videoUrl && <div className="space-y-2"><video src={videoUrl} controls playsInline className="w-full max-w-[300px] rounded-xl mx-auto" /><a href={videoUrl} download="sidethoughts-cinematic-short.webm" className="inline-flex text-sm text-primary underline"><Download className="w-4 h-4 mr-2" />Download video (.webm)</a><p className="text-xs text-muted-foreground">WebM works in modern browsers and many editors. Convert it to MP4 in a video editor if your platform requires MP4.</p></div>}
   </section>;
 }
