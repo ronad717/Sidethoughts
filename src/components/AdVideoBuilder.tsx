@@ -204,8 +204,8 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
       toast.success("Your animated ad is ready to preview and download.");
     };
     recorderRef.current = recorder;
-    setRecording(true);
     play();
+    setRecording(true);
     // play() starts a new timeline; recorder is attached before the first animation frame.
     recorder.start();
   }
