@@ -1513,76 +1513,86 @@ function HelpTab() {
   return (
     <div className="space-y-4 text-sm">
       <HelpSearch />
-      <p className="text-muted-foreground">A quick tour of how Sidethoughts works.</p>
+      <p className="text-muted-foreground">A guide to the main Sidethoughts features. You can open Settings at any time to find these tools.</p>
 
       <section className="space-y-1">
-        <h3 className="font-semibold text-foreground">Completely anonymous</h3>
-        <p>Sidethoughts is fully anonymous. You never enter an email, name, or phone number. Nothing you post is linked to a real-world identity.</p>
-      </section>
-
-      <section className="space-y-1">
-        <h3 className="font-semibold text-foreground">Your account code</h3>
-        <p>When you open the site, an account is automatically created for you. That account is protected by a <b>10-digit account code</b> shown in the <i>Profile</i> section. This code is the only way to get back into your account.</p>
+        <h3 className="font-semibold text-foreground">Anonymous account &amp; privacy</h3>
+        <p>Sidethoughts does not ask for your email, real name, or phone number. Your account is identified by a private 10-digit account code shown under <b>Settings → Profile</b>.</p>
         <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-          <li>Copy it and store it somewhere safe.</li>
-          <li>Log in from another device with <i>Settings → Account</i> and paste the code.</li>
-          <li>If you lose your code, the account is gone forever — there is no reset, because there is no email attached.</li>
+          <li>Copy your account code and keep it somewhere safe. It is the way to sign back in on another device through <b>Settings → Account</b>.</li>
+          <li>If you lose the code, there is no email-based password reset.</li>
+          <li>Choose a username and pronouns in Profile, set your username colour, and control whether you accept DMs.</li>
+          <li>Use <b>Blocked users</b> in Settings to review or unblock people.</li>
         </ul>
       </section>
 
       <section className="space-y-1">
-        <h3 className="font-semibold text-foreground">Chatrooms</h3>
-        <p>There are two public rooms: <b>vent</b> (share what's on your mind, others react with support) and <b>chat</b> (casual talk). Moderators and the site's developer also have a private <b>mod chat</b>.</p>
-      </section>
-
-      <section className="space-y-1">
-        <h3 className="font-semibold text-foreground">Friend requests &amp; DMs</h3>
-        <p>Long-press or use the ⋯ menu on a user to send a friend request. The first time you send one you'll be asked for your date of birth — your age is used only to enforce safety rules and is never shown to other users.</p>
+        <h3 className="font-semibold text-foreground">Rooms, chatting &amp; friends</h3>
+        <p>The public <b>vent</b> room is for getting things off your chest; <b>chat</b> is for everyday conversation. Other topic rooms may be available in the room picker.</p>
         <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-          <li>Users aged 20+ cannot friend users aged 18 or under, and vice versa.</li>
-          <li>You can't friend a user who hasn't set their age yet.</li>
-          <li>Moderators and the site's developer are exempt from these age rules.</li>
-          <li>Once accepted, you can DM each other from the <i>Messages</i> panel.</li>
+          <li>Use the ⋯ menu or long-press on a user's message to find actions such as sending a friend request or reporting a message.</li>
+          <li>Open <b>Friend requests</b> in Settings to manage incoming and outgoing requests and see your friends.</li>
+          <li>After a friend request is accepted, you can chat privately in <b>Messages</b>. Your profile's DMs setting controls whether people can contact you.</li>
+          <li>Use the message options to report concerning behaviour. Stay anonymous and don't share identifying information.</li>
         </ul>
       </section>
 
       <section className="space-y-1">
-        <h3 className="font-semibold text-foreground">Bans &amp; strikes</h3>
+        <h3 className="font-semibold text-foreground">Diary / Journal</h3>
+        <p>Use the Diary or Journal area as a private place to write and revisit your thoughts. The journal includes a room switcher and a new-tab option for a more spacious writing view. It is designed to support offline writing when the connection is unavailable; changes that need syncing may wait until you reconnect.</p>
+      </section>
+
+      <section className="space-y-1">
+        <h3 className="font-semibold text-foreground">Daily prompts</h3>
+        <p>Daily prompts give you a question or idea to reflect on when you aren't sure what to write. You can answer prompts and build a writing habit over time. Some prompt suggestions may be reviewed before they become available to everyone.</p>
+      </section>
+
+      <section className="space-y-1">
+        <h3 className="font-semibold text-foreground">Time capsules 📬</h3>
+        <p>Create a message for your future self and choose when it should arrive. Custom time capsules support durations from <b>1 day up to 100 years</b>. An arrival sound can let you know when a capsule is ready. Check the time-capsule area for your available capsule controls and status.</p>
+      </section>
+
+      <section className="space-y-1">
+        <h3 className="font-semibold text-foreground">Notifications 🔔</h3>
+        <p>Open the notification bell or inbox to review updates in one place. Notifications have read/unread states so you can tell which items you've already checked. Notification sounds can be adjusted under <b>Settings → Notification sounds</b>.</p>
+      </section>
+
+      <section className="space-y-1">
+        <h3 className="font-semibold text-foreground">Games 🎮</h3>
+        <p>Open <b>Games</b> from the site's navigation to explore the available mini-games. Game progress and controls vary by game; follow the instructions shown inside each one. Your achievements can include milestones for exploring games.</p>
+      </section>
+
+      <section className="space-y-1">
+        <h3 className="font-semibold text-foreground">Streaks &amp; achievements 🏆</h3>
         <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-          <li>Slurs, harassment, and rule-breaking earn strikes. 3 strikes = automatic 1-hour ban.</li>
-          <li>Moderators and the site's developer can ban an account, and bans also apply to the device and IP.</li>
-          <li>If you're banned, the ban screen lets you write an appeal to the moderation team.</li>
-          <li>Rate limits: 3 messages / 7 seconds, 3 GIFs / 10 minutes, 500 words max per message.</li>
+          <li><b>Streaks &amp; rewards</b> shows your activity streak and available milestones.</li>
+          <li><b>Achievements</b> tracks milestones such as sending your first message, writing a diary entry, answering daily prompts, trying games, making friends, and posting kindness notes.</li>
+          <li>Some features also include collections or progress of their own. Check each section for your current progress.</li>
         </ul>
       </section>
 
       <section className="space-y-1">
-        <h3 className="font-semibold text-foreground">Settings tab</h3>
+        <h3 className="font-semibold text-foreground">Settings &amp; personalisation</h3>
         <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-          <li><b>Profile</b> — username, pronouns, DMs toggle, username color, and your account code.</li>
-          <li><b>Friend requests</b> — incoming, outgoing, and current friends.</li>
-          <li><b>Blocked users</b> — unblock anyone you previously blocked.</li>
-          <li><b>Light / Dark mode</b> — toggle theme.</li>
-          <li><b>Account</b> — log in with an account code, or log out.</li>
-          <li><b>Moderation team</b> — meet the mods, and send them a private message.</li>
-          <li><b>Community guidelines</b> — the rules.</li>
-          <li><b>Crisis helplines</b> — support numbers if you or someone else is in danger.</li>
-          <li><b>Send feedback</b> — message the site's developer.</li>
+          <li><b>Light / Dark mode</b> changes the site's appearance.</li>
+          <li><b>Notification sounds</b> lets you adjust sound preferences.</li>
+          <li><b>About Sidethoughts</b> has information about the site; <b>Community guidelines</b> explains the rules.</li>
+          <li><b>Feedback/Suggestions</b> is where you can send ideas or report a problem to the team.</li>
+          <li>Seasonal banners or topic rooms may appear when enabled by the site team.</li>
         </ul>
       </section>
 
       <section className="space-y-1">
-        <h3 className="font-semibold text-foreground">Moderator privileges</h3>
-        <p>Moderators and the site's developer can:</p>
+        <h3 className="font-semibold text-foreground">Safety, reports &amp; bans</h3>
         <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-          <li>Read and act on reports, delete messages, and hand out strikes.</li>
-          <li>Ban users (account + device + IP) and adjust ban durations later.</li>
-          <li>Review ban appeals and lift bans.</li>
-          <li>Access a private mod chat and a mod team inbox.</li>
+          <li>Be respectful. Harassment, slurs, sexual content, graphic content, scams, and encouragement of self-harm are not allowed.</li>
+          <li>Use the ⋯ menu on a message to report something concerning.</li>
+          <li>Moderators review reports and can apply strikes or bans. If a ban screen offers an appeal, use it to contact the moderation team.</li>
+          <li>Sidethoughts is not an emergency or crisis service. If someone is in immediate danger, contact local emergency services or a crisis helpline.</li>
         </ul>
       </section>
 
-      <p className="text-xs text-muted-foreground">That's it — welcome to Sidethoughts. Be kind, stay anonymous, and take care of yourself.</p>
+      <p className="text-xs text-muted-foreground">Tip: if a feature mentioned here isn't visible, it may not be enabled for your account or may have moved. Be kind, protect your privacy, and take care of yourself.</p>
     </div>
   );
 }
