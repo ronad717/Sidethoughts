@@ -57,11 +57,7 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
     const drift = animate ? local : 0;
     const isCosmic = style === "Cosmic mystery";
     const isDream = style === "Dreamlike thoughts";
-    const colors = isCosmic
-      ? ["#030611", "#101a36", "#392b56"]
-      : isDream ? ["#080b14", "#22253d", "#49364b"] : ["#05080e", "#132238", "#3a3048"];
-
-    const palette = [
+        const palette = [
       ["#030611", "#14213a", "#5a3949"],
       ["#07101b", "#23404c", "#d17b55"],
       ["#10101f", "#3b3457", "#bd806b"],
@@ -118,8 +114,8 @@ export function AdVideoBuilder({ plan, platform }: { plan: AdPlan; platform: str
     ctx.globalAlpha = 1;
 
     // Oversized celestial subject shifts slightly with the camera move.
-    const cx = [515, 230, 500, 355, 450][sceneIndex % 5] + (animate ? Math.sin(t / 1800) * 18 : 0), cy = [300, 390, 260, 350, 420][sceneIndex % 5] - (animate ? local * 34 : 0);
-    const radius = (isDream ? 116 : 145) * (sceneIndex === 3 ? .72 : 1);
+    const cx = [515, 230, 500, 355, 450][sceneIndex % 5] + (animate ? Math.sin(t / 1800) * 18 + (sceneProgress - .5) * 24 : 0), cy = [300, 390, 260, 350, 420][sceneIndex % 5] - (animate ? local * 34 + sceneProgress * 12 : 0);
+    const radius = (isDream ? 116 : 145) * (sceneIndex === 3 ? .72 : 1) * cameraZoom;
     const orb = ctx.createRadialGradient(cx - radius * .34, cy - radius * .4, 3, cx, cy, radius * 1.2);
     orb.addColorStop(0, isDream ? "#f4c9d8" : "#f6e9d2");
     orb.addColorStop(.55, isCosmic ? "#c6c8f2" : "#d4d9ed");
