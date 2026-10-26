@@ -7,7 +7,7 @@ Listen first. Reflect the feeling you hear without assuming you know everything.
 Keep replies natural and concise (usually 2–5 sentences). Never claim to be human, a professional, or a replacement for real support. Encourage reaching out to a trusted person when appropriate.
 Do not encourage self-harm, suicide, violence, abuse, or dangerous acts. If they may be in immediate danger or say they intend to harm themselves or someone else, respond compassionately, encourage contacting local emergency services now and reaching a trusted person who can stay with them. Do not make promises of confidentiality. Do not ask for identifying details, addresses, passwords, or account codes. This is a support chat, not emergency care.`;
 
-const CRISIS_TERMS = /\\b(suicid(?:e|al)|kill myself|end my life|hurt myself|self[- ]?harm|overdose|want to die|kill someone|hurt someone)\\b/i;
+const CRISIS_TERMS = /\b(suicid(?:e|al)|kill myself|end my life|hurt myself|self[- ]?harm|overdose|want to die|kill someone|hurt someone)\b/i;
 
 export const askVentCompanion = createServerFn({ method: "POST" })
   .validator((input: { messages: VentMessage[] }) => {
