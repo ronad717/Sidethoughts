@@ -13,6 +13,7 @@ export function VentCompanion() {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<"ai" | "guided" | "safety" | null>(null);
+  const [diagnostic, setDiagnostic] = useState<string | null>(null);
 
   async function send(text = draft) {
     const content = text.trim();
@@ -25,9 +26,11 @@ export function VentCompanion() {
       const result = await askVentCompanion({ data: { messages: next.slice(-12) } });
       setMessages((current) => [...current, { role: "assistant", content: result.answer }]);
       setMode(result.mode);
+      setDiagnostic(result.reason);
     } catch {
       setMessages((current) => [...current, { role: "assistant", content: "I'm still here. The reply service didn't respond just now, but you can try sending that again." }]);
       setMode("guided");
+      setDiagnostic("The chat request failed before a provider result was returned. Check the Vercel runtime logs.");
     } finally {
       setBusy(false);
     }
@@ -37,6 +40,7 @@ export function VentCompanion() {
     setMessages([{ role: "assistant", content: opening }]);
     setDraft("");
     setMode(null);
+    setDiagnostic(null);
   }
 
   return <div className="space-y-4">
@@ -69,7 +73,7 @@ export function VentCompanion() {
         <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => void send("Can you help me think through what to do next?")}>Help me think</Button>
       </div>
       <p className="text-xs text-muted-foreground">Your conversation stays in this page session and isn't saved to your SideThoughts account by this feature. Avoid sharing identifying details. This isn't therapy or an emergency service.</p>
-      {mode === "guided" && <p className="text-xs text-muted-foreground">The full AI reply service isn't available right now, so you're seeing a gentle fallback response.</p>}
+      {mode === "guided" && <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-muted-foreground"><p>The AI service did not return a usable reply, so this is a fallback message.</p>{diagnostic && <p className="mt-1">Troubleshooting detail: {diagnostic}</p>}</div>}
       {mode === "safety" && <p className="text-xs text-muted-foreground">If you're in immediate danger, contact local emergency services or a trusted person who can stay with you.</p>}
     </div>
   </div>;
