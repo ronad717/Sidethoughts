@@ -7,7 +7,7 @@ Listen first. Reflect the feeling you hear without assuming you know everything.
 Keep replies natural and concise (usually 2–5 sentences). Never claim to be human, a professional, or a replacement for real support. Encourage reaching out to a trusted person when appropriate.
 Do not encourage self-harm, suicide, violence, abuse, or dangerous acts. If they may be in immediate danger or say they intend to harm themselves or someone else, respond compassionately, encourage contacting local emergency services now and reaching a trusted person who can stay with them. Do not make promises of confidentiality. Do not ask for identifying details, addresses, passwords, or account codes. This is a support chat, not emergency care.`;
 
-const CRISIS_TERMS = /\b(suicid(?:e|al)|kill myself|end my life|hurt myself|self[- ]?harm|overdose|want to die|kill someone|hurt someone)\b/i;
+const CRISIS_TERMS = /\\b(suicid(?:e|al)|kill myself|end my life|hurt myself|self[- ]?harm|overdose|want to die|kill someone|hurt someone)\\b/i;
 
 export const askVentCompanion = createServerFn({ method: "POST" })
   .validator((input: { messages: VentMessage[] }) => {
@@ -32,40 +32,66 @@ export const askVentCompanion = createServerFn({ method: "POST" })
     }
 
     const key = process.env.OPENAI_API_KEY;
-    if (!key) {
-      return {
-        answer: "I'm here to listen. That sounds like it may be a lot to carry, and you don't have to make it neat or explain it perfectly. What part of it has been weighing on you the most?",
-        mode: "guided" as const,
-      };
+    if (key) {
+      try {
+        const response = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
+          body: JSON.stringify({
+            model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+            instructions: SUPPORT_SYSTEM,
+            input: data.messages.map((m) => ({ role: m.role, content: m.content })),
+            max_output_tokens: 350,
+          }),
+        });
+        if (response.ok) {
+          const json = await response.json() as { output_text?: string };
+          const answer = String(json.output_text || "").trim();
+          if (answer) return { answer, mode: "ai" as const };
+        }
+      } catch {
+        // Try the optional Gemini provider below if OpenAI is unavailable.
+      }
     }
 
-    try {
-      const response = await fetch("https://api.openai.com/v1/responses", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
-        body: JSON.stringify({
-          model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-          instructions: SUPPORT_SYSTEM,
-          input: data.messages.map((m) => ({ role: m.role, content: m.content })),
-          max_output_tokens: 350,
-        }),
-      });
-      if (!response.ok) {
-        return {
-          answer: "I'm still here with you, even though I couldn't generate a full reply just now. You can keep writing, or try again in a moment. What feels most important for me to understand?",
-          mode: "guided" as const,
-        };
+    // Gemini API can be used with a free-tier Google AI Studio key; keep the key server-side.
+    // Configure GEMINI_API_KEY in Vercel to enable generative replies without requiring OpenAI.
+    const geminiKey = process.env.GEMINI_API_KEY;
+    if (geminiKey) {
+      try {
+        const history = data.messages.map((m) => ({
+          role: m.role === "assistant" ? "model" : "user",
+          parts: [{ text: m.content }],
+        }));
+        const response = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || "gemini-2.5-flash"}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: SUPPORT_SYSTEM }] },
+              contents: history,
+              generationConfig: { maxOutputTokens: 350, temperature: 0.7 },
+            }),
+          },
+        );
+        if (response.ok) {
+          const json = await response.json() as {
+            candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          };
+          const answer = (json.candidates?.[0]?.content?.parts ?? [])
+            .map((part) => part.text ?? "")
+            .join("")
+            .trim();
+          if (answer) return { answer, mode: "ai" as const };
+        }
+      } catch {
+        // Fall through to the clearly labelled guided-support fallback.
       }
-      const json = await response.json() as { output_text?: string };
-      const answer = String(json.output_text || "").trim();
-      return {
-        answer: answer || "I'm listening. What would you like me to understand about this?",
-        mode: "ai" as const,
-      };
-    } catch {
-      return {
-        answer: "I'm here to listen, though the reply service is having trouble right now. You can keep getting it off your chest. What happened next?",
-        mode: "guided" as const,
-      };
     }
+
+    return {
+      answer: "I'm here to listen. That sounds like it may be a lot to carry, and you don't have to make it neat or explain it perfectly. What part of it has been weighing on you the most?",
+      mode: "guided" as const,
+    };
   });
