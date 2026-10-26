@@ -24,10 +24,12 @@ export const askVentCompanion = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }) => {
     const latest = data.messages[data.messages.length - 1].content;
+  let failureReason = "No AI provider key is configured for this deployment.";
     if (CRISIS_TERMS.test(latest)) {
       return {
         answer: "I'm really glad you told me. I'm here with you in this moment, but I can't provide emergency help. If you might act on these thoughts or someone is in immediate danger, please contact your local emergency services now and reach out to a trusted person who can stay with you. You don't have to handle this alone. Are you in immediate danger right now?",
         mode: "safety" as const,
+        reason: null,
       };
     }
 
@@ -47,9 +49,13 @@ export const askVentCompanion = createServerFn({ method: "POST" })
         if (response.ok) {
           const json = await response.json() as { output_text?: string };
           const answer = String(json.output_text || "").trim();
-          if (answer) return { answer, mode: "ai" as const };
+          if (answer) return { answer, mode: "ai" as const, reason: null };
+          failureReason = "OpenAI returned an empty reply.";
+        } else {
+          failureReason = "OpenAI returned HTTP " + response.status + ".";
         }
       } catch {
+        failureReason = "The OpenAI request could not reach its service.";
         // Try the optional Gemini provider below if OpenAI is unavailable.
       }
     }
@@ -83,15 +89,19 @@ export const askVentCompanion = createServerFn({ method: "POST" })
             .map((part) => part.text ?? "")
             .join("")
             .trim();
-          if (answer) return { answer, mode: "ai" as const };
+          if (answer) return { answer, mode: "ai" as const, reason: null };
+          failureReason = "Gemini responded, but did not provide a text reply.";
+        } else {
+          failureReason = "Gemini returned HTTP " + response.status + ". Check that the key is valid, the model is available, and the API is enabled for its project.";
         }
       } catch {
-        // Fall through to the clearly labelled guided-support fallback.
+        failureReason = "The Gemini request could not reach its service. Check the deployment runtime logs and try again.";
       }
     }
 
     return {
       answer: "I'm here to listen. That sounds like it may be a lot to carry, and you don't have to make it neat or explain it perfectly. What part of it has been weighing on you the most?",
       mode: "guided" as const,
+      reason: failureReason,
     };
   });
