@@ -19,7 +19,8 @@ const SNOWFLAKES = Array.from({ length: 76 }, (_, i) => ({
   left: (i * 37 + 11) % 100,
   delay: -((i * 1.37) % 19),
   duration: 13 + (i % 9) * 2.4,
-  size: 7 + (i % 5) * 2,
+  size: 8 + (i % 5) * 3,
+  top: (i * 29) % 100,
 }));
 
 export function SeasonalDecorations() {
@@ -44,7 +45,9 @@ export function SeasonalDecorations() {
       } else {
         setHoliday(null);
       }
-      setVisible(config.seasonalReskinsVisible !== false);
+      // Winter snowfall is the requested seasonal effect; do not let a stale
+      // site-wide decoration toggle silently hide the Christmas snow layer.
+      setVisible(winterHoliday ? true : config.seasonalReskinsVisible !== false);
     }
     void load();
     const onConfig = (event: Event) => {
@@ -99,13 +102,13 @@ export function SeasonalDecorations() {
 
   return createPortal(
     <div aria-hidden="true" className={`seasonal-decor seasonal-${theme}`}
-      style={{ "--seasonal-accent": holiday.accent_color || "#d6b46a" } as React.CSSProperties}>
+      style={{ "--seasonal-accent": holiday.accent_color || "#d6b46a", zIndex: 2147483000 } as React.CSSProperties}>
       {theme === "christmas" && <>
         <div className="seasonal-garland"><span>✦</span><span>🔴</span><span>✦</span><span>🟡</span><span>✦</span><span>🔴</span><span>✦</span><span>🟡</span><span>✦</span></div>
         <div className="seasonal-corner seasonal-left">🎄</div>
         <div className="seasonal-corner seasonal-right">🎄</div>
         <div className="seasonal-snow">{SNOWFLAKES.map((f, i) =>
-          <span key={i} style={{ left: `${f.left}%`, animationDelay: `${f.delay}s`, animationDuration: `${f.duration}s`, fontSize: `${f.size}px` }}>❄</span>)}</div>
+          <span key={i} style={{ left: `${f.left}%`, top: `${f.top}vh`, animationDelay: `${f.delay}s`, animationDuration: `${f.duration}s`, fontSize: `${f.size}px` }}>❄</span>)}</div>
       </>}
       {theme === "ramadan" && <>
         <div className="seasonal-moon">☾</div>
