@@ -14,10 +14,11 @@ import { defaultSiteConfig, loadSiteConfig, type SiteConfig } from "@/lib/site-c
 import { HelpAnimation } from "@/components/HelpAnimation";
 import { AnalyticsTab } from "@/components/AnalyticsTab";
 import { AdAgentTab } from "@/components/AdAgentTab";
+import { VentCompanion } from "@/components/VentCompanion";
 import { WebsiteAgentTab } from "@/components/WebsiteAgentTab";
 import { SoundSettings } from "@/components/SoundSettings";
 import { askHelp } from "@/lib/help.functions";
-import { Copy, Sun, Moon, LogIn, LogOut, BadgeCheck, ChevronRight, ChevronLeft, User, Ban, KeyRound, MessageSquareWarning, ShieldAlert, Flag, Inbox, Search, PencilLine, BookOpen, LifeBuoy, Users, UserCheck, HelpCircle, BarChart3, Bell, Sparkles, Trash2, Flame, UserPlus, Info, Trophy, ToggleLeft, Hash, PartyPopper, Check, X } from "lucide-react";
+import { Copy, Sun, Moon, LogIn, LogOut, BadgeCheck, ChevronRight, ChevronLeft, User, Ban, KeyRound, MessageSquareWarning, ShieldAlert, Flag, Inbox, Search, PencilLine, BookOpen, LifeBuoy, Users, UserCheck, HelpCircle, BarChart3, Bell, Sparkles, Trash2, Flame, UserPlus, Info, Trophy, ToggleLeft, Hash, PartyPopper, Check, X, Heart } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -27,7 +28,7 @@ type SectionId =
   | "profile" | "blocked" | "theme" | "account" | "feedback" | "streaks"
   | "guidelines" | "helpline" | "modteam" | "friends" | "modinbox"
   | "appeals" | "mod" | "reports" | "cfeedback" | "userban" | "edit" | "help" | "prompts"
-  | "sounds" | "analytics" | "adagent" | "siteagent" | "about" | "featuretoggles" | "rooms" | "holidays" | "achievements" | "timecapsule";
+  | "sounds" | "analytics" | "adagent" | "siteagent" | "ventai" | "about" | "featuretoggles" | "rooms" | "holidays" | "achievements" | "timecapsule";
 
 interface SectionDef { id: SectionId; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number; }
 
@@ -95,6 +96,7 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
     ...((isCreator || isMod) ? [{ id: "prompts" as SectionId, label: "Daily prompt suggestions", icon: BookOpen }] : []),
     { id: "guidelines", label: "Community guidelines", icon: BookOpen },
     { id: "about", label: "About Sidethoughts", icon: Info },
+    { id: "ventai", label: "AI Vent Companion", icon: Heart },
     { id: "help", label: "Help", icon: HelpCircle },
     { id: "helpline", label: "Crisis helplines", icon: LifeBuoy },
     { id: "feedback", label: "Feedback/Suggestions", icon: MessageSquareWarning },
@@ -181,6 +183,7 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
           {section === "featuretoggles" && isCreator && <FeatureTogglesTab/>}
           {section === "rooms" && isCreator && <TopicRoomsTab/>}
           {section === "holidays" && isCreator && <HolidaysTab/>}
+          {section === "ventai" && <VentCompanion/>}
           {section === "help" && <HelpTab/>}
           {section === "helpline" && <HelplineTab/>}
           {section === "feedback" && <FeedbackTab/>}
