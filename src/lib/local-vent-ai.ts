@@ -1,3 +1,6 @@
+import ortWasmModule from "onnxruntime-web/dist/ort-wasm.mjs?url";
+import ortWasmBinary from "onnxruntime-web/dist/ort-wasm.wasm?url";
+
 export type LocalChatMessage = { role: "user" | "assistant"; content: string };
 type Progress = { status?: string; file?: string; progress?: number };
 
@@ -11,14 +14,14 @@ async function getGenerator(onProgress?: (message: string) => void) {
       env.allowRemoteModels = true;
       env.allowLocalModels = false;
 
-      // Use the matching baseline ONNX Runtime Web assets for browsers without SIMD.
-      // Keep these pinned to the exact runtime version bundled by Transformers.js 3.8.1.
+      // Bundle the matching baseline ONNX Runtime files with the Vite app.
+      // This avoids CDN module-loading failures and avoids SIMD instructions.
       env.backends.onnx.wasm.proxy = false;
       env.backends.onnx.wasm.simd = false;
       env.backends.onnx.wasm.numThreads = 1;
       env.backends.onnx.wasm.wasmPaths = {
-        mjs: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/dist/ort-wasm.mjs",
-        wasm: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/dist/ort-wasm.wasm",
+        mjs: ortWasmModule,
+        wasm: ortWasmBinary,
       };
 
       return pipeline("text-generation", MODEL_ID, {
