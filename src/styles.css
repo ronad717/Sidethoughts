@@ -259,3 +259,6 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
 .seasonal-snowcap::after { content:""; position:absolute; z-index:2; pointer-events:none; top:2px; left:12px; right:12px; height:7px; background:radial-gradient(ellipse at 12% 0%,rgba(255,255,255,.95) 0 3px,transparent 4px),radial-gradient(ellipse at 38% 0%,rgba(255,255,255,.8) 0 2px,transparent 3px),radial-gradient(ellipse at 67% 0%,rgba(255,255,255,.9) 0 3px,transparent 4px),radial-gradient(ellipse at 88% 0%,rgba(255,255,255,.8) 0 2px,transparent 3px); opacity:.85; }
 @media (prefers-reduced-motion:reduce) { .seasonal-garland span,.seasonal-lantern { animation:none!important; } .seasonal-snow span { animation-duration:38s!important; } }
 @media (max-width:640px) { .seasonal-corner { top:64px; } .seasonal-moon { top:58px; right:18%; } .seasonal-stars { top:22px; } }
+
+/* Safety guard: no corner tree decorations in the winter theme. */
+.seasonal-christmas .seasonal-corner { display:none !important; }
