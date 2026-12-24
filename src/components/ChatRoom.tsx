@@ -795,7 +795,7 @@ const MessageItem = memo(function MessageItem({ m, me, onReact, onBlock, onRepor
 
   return (
     <div id={`msg-${m.id}`} className={`flex ${isMine ? "justify-end" : "justify-start"}`}>
-      <div className={`max-w-[80%] rounded-2xl border ${isMine ? "border-primary/60 bg-accent/40" : "border-border bg-card"} px-4 py-2.5`}>
+      <div data-message-bubble className={`max-w-[80%] rounded-2xl border ${isMine ? "border-primary/60 bg-accent/40" : "border-border bg-card"} px-4 py-2.5`}>
         {m.reply_to_id && (
           <button
             type="button"
