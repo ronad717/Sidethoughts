@@ -6,6 +6,7 @@ import { Guidelines } from "@/components/Guidelines";
 import { RoomPicker } from "@/components/RoomPicker";
 import { ChatRoom } from "@/components/ChatRoom";
 import { BanScreen } from "@/components/BanScreen";
+import { SeasonalDecorations } from "@/components/SeasonalDecorations";
 
 // Lazy-loaded: these are always mounted (each manages its own open/closed state via an `open`
 // prop) but a first-time visitor won't touch any of them before AgeGate/Welcome/Guidelines/
@@ -37,6 +38,10 @@ import { useRef } from "react";
 export const Route = createFileRoute("/")({ component: Index });
 
 function Index() {
+  return <><SeasonalDecorations /><IndexContent /></>;
+}
+
+function IndexContent() {
   const { account, loading, activeBan, welcomeSeen, ageConfirmed, ageBlocked, guidelinesAccepted, currentRoom, setCurrentRoom } = useSession();
   const customRooms = useCustomRooms();
   const activeCustomRoom = customRooms.find((r) => r.slug === currentRoom) ?? null;

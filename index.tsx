@@ -4,6 +4,7 @@ import { AgeGate } from "@/components/AgeGate";
 import { Welcome } from "@/components/Welcome";
 import { Guidelines } from "@/components/Guidelines";
 import { RoomPicker } from "@/components/RoomPicker";
+import { SeasonalDecorations } from "@/components/SeasonalDecorations";
 import { ChatRoom } from "@/components/ChatRoom";
 import { BanScreen } from "@/components/BanScreen";
 
@@ -34,6 +35,10 @@ import { useRef } from "react";
 export const Route = createFileRoute("/")({ component: Index });
 
 function Index() {
+  return <><SeasonalDecorations /><IndexContent /></>;
+}
+
+function IndexContent() {
   const { account, loading, activeBan, welcomeSeen, ageConfirmed, ageBlocked, guidelinesAccepted, currentRoom, setCurrentRoom } = useSession();
   const customRooms = useCustomRooms();
   const activeCustomRoom = customRooms.find((r) => r.slug === currentRoom) ?? null;

@@ -27,7 +27,7 @@ type SectionId =
   | "profile" | "blocked" | "theme" | "account" | "feedback" | "streaks"
   | "guidelines" | "helpline" | "modteam" | "friends" | "modinbox"
   | "appeals" | "mod" | "reports" | "cfeedback" | "userban" | "edit" | "help" | "prompts"
-  | "sounds" | "analytics" | "adagent" | "siteagent" | "about" | "featuretoggles" | "rooms" | "holidays" | "achievements" | "timecapsule";
+  | "sounds" | "seasonal" | "analytics" | "adagent" | "siteagent" | "about" | "featuretoggles" | "rooms" | "holidays" | "achievements" | "timecapsule";
 
 interface SectionDef { id: SectionId; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number; }
 
@@ -88,6 +88,7 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
     { id: "blocked", label: "Blocked users", icon: Ban },
     { id: "achievements", label: "Achievements", icon: Trophy },
     { id: "sounds", label: "Notification sounds", icon: Bell },
+    { id: "seasonal", label: "Seasonal effects", icon: PartyPopper },
     { id: "theme", label: theme === "dark" ? "Light mode" : "Dark mode", icon: theme === "dark" ? Sun : Moon },
     { id: "account", label: "Account", icon: KeyRound },
     { id: "modteam", label: "Moderation team", icon: Users },
@@ -137,6 +138,15 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
             <div className="flex flex-col divide-y divide-border rounded-lg border border-border overflow-hidden">
               {sections.map(s => {
                 const Icon = s.icon;
+                if (s.id === "seasonal") {
+                  return (
+                    <div key={s.id} className="flex items-center gap-3 px-4 py-3.5">
+                      <Icon className="w-4 h-4 text-muted-foreground"/>
+                      <span className="text-sm text-foreground flex-1">{s.label}</span>
+                      <SeasonalEffectsSwitch/>
+                    </div>
+                  );
+                }
                 return (
                   <button
                     key={s.id}
@@ -164,6 +174,7 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
           {section === "friends" && <FriendRequestsTab/>}
           {section === "blocked" && <BlockedTab/>}
           {section === "sounds" && <SoundSettings/>}
+          {section === "seasonal" && <SeasonalEffectsTab/>}
           {section === "analytics" && isCreator && <AnalyticsTab/>}
           {section === "adagent" && isCreator && <AdAgentTab/>}
           {section === "siteagent" && isCreator && <WebsiteAgentTab/>}
@@ -1194,6 +1205,32 @@ function TopicRoomsTab() {
   );
 }
 
+function SeasonalEffectsSwitch() {
+  const [enabled, setEnabled] = useState(() =>
+    typeof window === "undefined" || localStorage.getItem("sidethoughts-seasonal-effects") !== "false"
+  );
+  function update(value: boolean) {
+    setEnabled(value);
+    localStorage.setItem("sidethoughts-seasonal-effects", String(value));
+    window.dispatchEvent(new CustomEvent("seasonal-effects-updated", { detail: { enabled: value } }));
+  }
+  return <Switch aria-label="Show seasonal decorations" checked={enabled} onCheckedChange={update}/>;
+}
+
+function SeasonalEffectsTab() {
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
+        <div className="space-y-1">
+          <Label>Show seasonal decorations</Label>
+          <p className="text-xs text-muted-foreground">Turn snowfall, holiday decorations, and seasonal effects on or off on this device.</p>
+        </div>
+        <SeasonalEffectsSwitch/>
+      </div>
+    </div>
+  );
+}
+
 function HolidaysTab() {
   const { account } = useSession();
   const [rows, setRows] = useState<Array<{ id: string; name: string; emoji: string; description: string | null; start_date: string; end_date: string; accent_color: string | null; enabled: boolean }>>([]);
@@ -1231,7 +1268,7 @@ function HolidaysTab() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">A banner shows automatically on the room picker while a holiday's date range is active. Turn any one off, edit its dates, or add your own — nothing here is fixed.</p>
+      <p className="text-sm text-muted-foreground">When a holiday is active, its decorations appear throughout the website (for example, falling snow for the winter holidays and lanterns and a crescent for Ramadan). Turn any one off, edit its dates, or add your own — nothing here is fixed.</p>
       <div className="rounded-lg border border-border p-3 space-y-2">
         <p className="text-sm font-medium">Add a holiday / season</p>
         <div className="flex gap-2">
