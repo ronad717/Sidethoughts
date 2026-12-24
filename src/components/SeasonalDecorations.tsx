@@ -62,8 +62,7 @@ export function SeasonalDecorations() {
     };
   }, []);
 
-  if (!holiday || !visible) return null;
-  const name = holiday.name.toLowerCase();
+  const name = holiday?.name.toLowerCase() ?? "";
 
   // Give actual chat message bubbles a tiny settled-snow edge. The observer
   // also catches messages added after the conversation initially renders.
@@ -88,6 +87,8 @@ export function SeasonalDecorations() {
       document.querySelectorAll(".seasonal-snowcap").forEach((node) => node.classList.remove("seasonal-snowcap"));
     };
   }, [holiday, visible]);
+
+  if (!holiday || !visible) return null;
   const theme = /ramadan/.test(name) ? "ramadan"
     : /eid/.test(name) ? "eid"
     : /christmas|winter holidays/.test(name) ? "christmas"
