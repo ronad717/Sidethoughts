@@ -97,8 +97,6 @@ export function SeasonalDecorations() {
     <div aria-hidden="true" className={`seasonal-decor seasonal-${theme}`}
       style={{ "--seasonal-accent": activeHoliday.accent_color || "#d6b46a", zIndex: 2147483000, position: "fixed", inset: 0, pointerEvents: "none", overflow: "hidden" } as React.CSSProperties}>
       {theme === "christmas" && <>
-        <div className="seasonal-corner seasonal-left">🎄</div>
-        <div className="seasonal-corner seasonal-right">🎄</div>
         <div className="seasonal-snow">{SNOWFLAKES.map((f, i) =>
           <span key={i} style={{ position: "absolute", left: `${f.left}%`, top: "-12vh", opacity: 0.28, animationDelay: `${f.delay}s`, animationDuration: `${f.duration}s`, fontSize: `${f.size}px` }}>❄</span>)}</div>
       </>}
