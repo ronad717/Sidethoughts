@@ -230,3 +230,25 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
   input, textarea, select { font-size: 16px !important; }
   [data-radix-popper-content-wrapper] { max-width: calc(100vw - 16px); }
 }
+
+
+/* Holiday overlays: subtle, non-interactive decorations shared across the app. */
+.seasonal-decor { --seasonal-accent:#d6b46a; position:fixed; inset:0; z-index:25; overflow:hidden; pointer-events:none; color:var(--seasonal-accent); }
+.seasonal-garland { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-around; align-items:flex-start; height:54px; padding:2px 3vw 0; border-top:2px solid color-mix(in srgb,var(--seasonal-accent) 65%,transparent); border-radius:0 0 50% 50%; opacity:.82; filter:drop-shadow(0 2px 7px color-mix(in srgb,var(--seasonal-accent) 28%,transparent)); }
+.seasonal-garland span { font-size:clamp(12px,2vw,21px); animation:seasonal-sway 4s ease-in-out infinite alternate; }
+.seasonal-garland span:nth-child(2n) { animation-delay:-1.5s; }
+.seasonal-corner { position:absolute; top:54px; font-size:clamp(26px,4vw,42px); opacity:.78; filter:drop-shadow(0 3px 8px #0005); }
+.seasonal-left { left:12px; } .seasonal-right { right:12px; }
+.seasonal-snow { position:absolute; inset:0; }
+.seasonal-snow span { position:absolute; top:-8vh; color:#fff; opacity:.68; text-shadow:0 0 8px #fff9; animation:seasonal-fall linear infinite; }
+.seasonal-moon { position:absolute; top:18px; right:8%; font-size:clamp(42px,7vw,68px); color:var(--seasonal-accent); text-shadow:0 0 20px color-mix(in srgb,var(--seasonal-accent) 55%,transparent); opacity:.8; }
+.seasonal-lantern { position:absolute; top:78px; font-size:clamp(30px,5vw,48px); transform-origin:top center; animation:seasonal-sway 4.5s ease-in-out infinite alternate; filter:drop-shadow(0 0 12px color-mix(in srgb,var(--seasonal-accent) 50%,transparent)); }
+.seasonal-lantern.seasonal-left { left:4%; } .seasonal-lantern.seasonal-right { right:4%; animation-delay:-2s; }
+.seasonal-stars { position:absolute; top:18px; left:50%; transform:translateX(-50%); white-space:nowrap; font-size:clamp(13px,2.5vw,22px); letter-spacing:.35em; opacity:.62; color:var(--seasonal-accent); text-shadow:0 0 12px currentColor; }
+.seasonal-halloween-garland,.seasonal-diwali-garland,.seasonal-lunar-garland { top:12px; height:46px; border:0; }
+.seasonal-halloween-garland span,.seasonal-diwali-garland span,.seasonal-lunar-garland span { font-size:clamp(18px,3vw,28px); }
+.seasonal-diwali-garland { filter:drop-shadow(0 0 12px #f59e0b88); } .seasonal-lunar-garland { filter:drop-shadow(0 0 10px #ef444488); }
+@keyframes seasonal-fall { from { transform:translate3d(0,-5vh,0) rotate(0deg); } to { transform:translate3d(18px,112vh,0) rotate(240deg); } }
+@keyframes seasonal-sway { from { transform:rotate(-5deg); } to { transform:rotate(5deg); } }
+@media (prefers-reduced-motion:reduce) { .seasonal-decor * { animation:none!important; } }
+@media (max-width:640px) { .seasonal-corner { top:64px; } .seasonal-moon { top:58px; right:18%; } .seasonal-stars { top:22px; } }
