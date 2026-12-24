@@ -1,7 +1,7 @@
 export type LocalChatMessage = { role: "user" | "assistant"; content: string };
 type Progress = { status?: string; file?: string; progress?: number };
 
-const MODEL_ID = "onnx-community/SmolLM2-360M-ONNX";
+const MODEL_ID = "onnx-community/SmolLM2-135M-Instruct-ONNX";
 let generatorPromise: Promise<any> | null = null;
 
 async function getGenerator(onProgress?: (message: string) => void) {
