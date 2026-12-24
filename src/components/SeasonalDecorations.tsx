@@ -15,16 +15,16 @@ function calendarHoliday(): ActiveHoliday | null {
   return null;
 }
 
-const SNOWFLAKES = Array.from({ length: 76 }, (_, i) => ({
+const SNOWFLAKES = Array.from({ length: 34 }, (_, i) => ({
   left: (i * 37 + 11) % 100,
   delay: -((i * 1.37) % 19),
-  duration: 13 + (i % 9) * 2.4,
-  size: 8 + (i % 5) * 3,
+  duration: 22 + (i % 9) * 3.2,
+  size: 6 + (i % 5) * 1.5,
 }));
 
 export function SeasonalDecorations() {
   const [holiday, setHoliday] = useState<ActiveHoliday | null>(() => calendarHoliday());
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(() => typeof window === "undefined" || localStorage.getItem("sidethoughts-seasonal-effects") !== "false");
 
   useEffect(() => {
     let alive = true;
@@ -44,23 +44,20 @@ export function SeasonalDecorations() {
       } else {
         setHoliday(null);
       }
-      // Winter snowfall is the requested seasonal effect; do not let a stale
-      // site-wide decoration toggle silently hide the Christmas snow layer.
-      setVisible(winterHoliday ? true : config.seasonalReskinsVisible !== false);
+      // Seasonal effects are a per-device preference, independent of creator-wide holiday settings.
+      setVisible(localStorage.getItem("sidethoughts-seasonal-effects") !== "false");
     }
     void load();
-    const onConfig = (event: Event) => {
-      const detail = (event as CustomEvent<{ seasonalReskinsVisible?: boolean }>).detail;
-      if (detail && typeof detail.seasonalReskinsVisible === "boolean") {
-        setVisible(detail.seasonalReskinsVisible);
-      }
+    const onPreference = (event: Event) => {
+      const detail = (event as CustomEvent<{ enabled?: boolean }>).detail;
+      if (typeof detail?.enabled === "boolean") setVisible(detail.enabled);
     };
-    window.addEventListener("site-config-updated", onConfig);
+    window.addEventListener("seasonal-effects-updated", onPreference);
     const refresh = window.setInterval(() => void load(), 30 * 60 * 1000);
     return () => {
       alive = false;
       window.clearInterval(refresh);
-      window.removeEventListener("site-config-updated", onConfig);
+      window.removeEventListener("seasonal-effects-updated", onPreference);
     };
   }, []);
 
@@ -91,7 +88,7 @@ export function SeasonalDecorations() {
     };
   }, [holiday, visible]);
 
-  if (!activeHoliday || (!calendarHoliday() && !visible)) return null;
+  if (!activeHoliday || !visible) return null;
   const theme = /ramadan/.test(name) ? "ramadan"
     : /eid/.test(name) ? "eid"
     : /christmas|winter holidays/.test(name) ? "christmas"
@@ -103,13 +100,11 @@ export function SeasonalDecorations() {
   return createPortal(
     <div aria-hidden="true" className={`seasonal-decor seasonal-${theme}`}
       style={{ "--seasonal-accent": activeHoliday.accent_color || "#d6b46a", zIndex: 2147483000, position: "fixed", inset: 0, pointerEvents: "none", overflow: "hidden" } as React.CSSProperties}>
-      <div style={{ position: "fixed", top: 8, left: "50%", transform: "translateX(-50%)", zIndex: 2147483647, padding: "6px 12px", borderRadius: 999, background: "#064e3b", color: "#fff", font: "bold 12px/1.2 sans-serif", boxShadow: "0 2px 12px #0008" }}>SEASONAL LAYER ACTIVE</div>
       {theme === "christmas" && <>
-        <div className="seasonal-garland"><span>✦</span><span>🔴</span><span>✦</span><span>🟡</span><span>✦</span><span>🔴</span><span>✦</span><span>🟡</span><span>✦</span></div>
         <div className="seasonal-corner seasonal-left">🎄</div>
         <div className="seasonal-corner seasonal-right">🎄</div>
         <div className="seasonal-snow">{SNOWFLAKES.map((f, i) =>
-          <span key={i} style={{ position: "absolute", left: `${f.left}%`, top: "-12vh", animationDelay: `${f.delay}s`, animationDuration: `${f.duration}s`, fontSize: `${f.size}px` }}>❄</span>)}</div>
+          <span key={i} style={{ position: "absolute", left: `${f.left}%`, top: "-12vh", opacity: 0.28, animationDelay: `${f.delay}s`, animationDuration: `${f.duration}s`, fontSize: `${f.size}px` }}>❄</span>)}</div>
       </>}
       {theme === "ramadan" && <>
         <div className="seasonal-moon">☾</div>
