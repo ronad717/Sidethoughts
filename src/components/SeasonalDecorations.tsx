@@ -34,10 +34,15 @@ export function SeasonalDecorations() {
         loadSiteConfig(),
       ]);
       if (!alive) return;
-      if (!error && Array.isArray(data) && data.length > 0) {
+      // During the winter holiday window, always show the winter theme even if
+      // the database has a stale or differently configured active-holiday row.
+      const winterHoliday = calendarHoliday();
+      if (winterHoliday) {
+        setHoliday(winterHoliday);
+      } else if (!error && Array.isArray(data) && data.length > 0) {
         setHoliday(data[0] as ActiveHoliday);
       } else {
-        setHoliday(calendarHoliday());
+        setHoliday(null);
       }
       setVisible(config.seasonalReskinsVisible !== false);
     }
