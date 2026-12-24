@@ -15,11 +15,11 @@ function calendarHoliday(): ActiveHoliday | null {
   return null;
 }
 
-const SNOWFLAKES = Array.from({ length: 42 }, (_, i) => ({
+const SNOWFLAKES = Array.from({ length: 76 }, (_, i) => ({
   left: (i * 37 + 11) % 100,
-  delay: -((i * 1.7) % 16),
-  duration: 9 + (i % 8) * 2,
-  size: 10 + (i % 5) * 4,
+  delay: -((i * 1.37) % 19),
+  duration: 13 + (i % 9) * 2.4,
+  size: 7 + (i % 5) * 2,
 }));
 
 export function SeasonalDecorations() {
@@ -64,6 +64,30 @@ export function SeasonalDecorations() {
 
   if (!holiday || !visible) return null;
   const name = holiday.name.toLowerCase();
+
+  // Give actual chat message bubbles a tiny settled-snow edge. The observer
+  // also catches messages added after the conversation initially renders.
+  useEffect(() => {
+    if (!/christmas|winter holidays/i.test(holiday.name) || !visible) return;
+    const selector = '[data-message-bubble], .message-bubble, .chat-bubble, .chat-message, [class*="message-bubble"], [class*="chat-message"]';
+    const decorate = (root: ParentNode) => {
+      root.querySelectorAll<HTMLElement>(selector).forEach((node) => node.classList.add("seasonal-snowcap"));
+    };
+    decorate(document);
+    const observer = new MutationObserver((records) => {
+      records.forEach((record) => record.addedNodes.forEach((node) => {
+        if (node instanceof HTMLElement) {
+          if (node.matches(selector)) node.classList.add("seasonal-snowcap");
+          decorate(node);
+        }
+      }));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      observer.disconnect();
+      document.querySelectorAll(".seasonal-snowcap").forEach((node) => node.classList.remove("seasonal-snowcap"));
+    };
+  }, [holiday, visible]);
   const theme = /ramadan/.test(name) ? "ramadan"
     : /eid/.test(name) ? "eid"
     : /christmas|winter holidays/.test(name) ? "christmas"
