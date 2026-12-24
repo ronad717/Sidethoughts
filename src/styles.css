@@ -233,14 +233,14 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
 
 
 /* Holiday overlays: subtle, non-interactive decorations shared across the app. */
-.seasonal-decor { --seasonal-accent:#d6b46a; position:fixed; inset:0; z-index:60; overflow:hidden; pointer-events:none; color:var(--seasonal-accent); }
+.seasonal-decor { --seasonal-accent:#d6b46a; position:fixed; inset:0; z-index:2147483000; overflow:hidden; pointer-events:none; color:var(--seasonal-accent); isolation:isolate; }
 .seasonal-garland { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-around; align-items:flex-start; height:54px; padding:2px 3vw 0; border-top:2px solid color-mix(in srgb,var(--seasonal-accent) 65%,transparent); border-radius:0 0 50% 50%; opacity:.82; filter:drop-shadow(0 2px 7px color-mix(in srgb,var(--seasonal-accent) 28%,transparent)); }
 .seasonal-garland span { font-size:clamp(12px,2vw,21px); animation:seasonal-sway 4s ease-in-out infinite alternate; }
 .seasonal-garland span:nth-child(2n) { animation-delay:-1.5s; }
 .seasonal-corner { position:absolute; top:54px; font-size:clamp(26px,4vw,42px); opacity:.78; filter:drop-shadow(0 3px 8px #0005); }
 .seasonal-left { left:12px; } .seasonal-right { right:12px; }
-.seasonal-snow { position:absolute; inset:0; }
-.seasonal-snow span { position:absolute; top:-8vh; display:block; line-height:1; color:#fff; opacity:.76; text-shadow:0 0 7px #fff,0 0 14px #dceeff; animation:seasonal-fall linear infinite; will-change:transform; }
+.seasonal-snow { position:absolute; inset:0; z-index:10; overflow:hidden; }
+.seasonal-snow span { position:absolute; display:block; line-height:1; color:#fff; opacity:.9; text-shadow:0 0 7px #fff,0 0 14px #dceeff; animation:seasonal-fall linear infinite; will-change:transform; }
 .seasonal-snow span:nth-child(3n) { opacity:.48; filter:blur(.35px); }
 .seasonal-snow span:nth-child(4n) { animation-name:seasonal-fall-wide; }
 .seasonal-snow span:nth-child(5n) { color:#eaf5ff; }
@@ -257,5 +257,5 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
 .seasonal-snowcap { position:relative; }
 .seasonal-snowcap::before { content:""; position:absolute; z-index:2; pointer-events:none; left:1px; right:1px; top:-3px; height:8px; border-radius:12px 12px 45% 45%; background:radial-gradient(ellipse at 8% 40%,#fff 0 22%,transparent 24%),radial-gradient(ellipse at 92% 40%,#fff 0 22%,transparent 24%),linear-gradient(to bottom,#fff 0%,#f5faff 48%,rgba(255,255,255,.18) 100%); filter:drop-shadow(0 1px 2px rgba(210,230,255,.42)); opacity:.88; }
 .seasonal-snowcap::after { content:""; position:absolute; z-index:2; pointer-events:none; top:2px; left:8px; right:8px; height:4px; border-radius:50%; background:linear-gradient(90deg,transparent,rgba(255,255,255,.85) 12%,rgba(255,255,255,.65) 50%,rgba(255,255,255,.85) 88%,transparent); opacity:.65; }
-@media (prefers-reduced-motion:reduce) { .seasonal-decor * { animation:none!important; } }
+@media (prefers-reduced-motion:reduce) { .seasonal-garland span,.seasonal-lantern { animation:none!important; } .seasonal-snow span { animation-duration:38s!important; } }
 @media (max-width:640px) { .seasonal-corner { top:64px; } .seasonal-moon { top:58px; right:18%; } .seasonal-stars { top:22px; } }
