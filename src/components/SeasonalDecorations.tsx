@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { loadSiteConfig } from "@/lib/site-config";
 
 type ActiveHoliday = { id: string; name: string; emoji: string; accent_color: string | null };
 
@@ -29,10 +28,7 @@ export function SeasonalDecorations() {
   useEffect(() => {
     let alive = true;
     async function load() {
-      const [{ data, error }, config] = await Promise.all([
-        supabase.rpc("get_active_holiday"),
-        loadSiteConfig(),
-      ]);
+      const { data, error } = await supabase.rpc("get_active_holiday");
       if (!alive) return;
       // During the winter holiday window, always show the winter theme even if
       // the database has a stale or differently configured active-holiday row.
