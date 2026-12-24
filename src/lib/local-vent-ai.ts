@@ -11,10 +11,15 @@ async function getGenerator(onProgress?: (message: string) => void) {
       env.allowRemoteModels = true;
       env.allowLocalModels = false;
 
-      // Some mobile browsers/environments do not expose WebAssembly SIMD.
-      // Force ONNX Runtime Web to use its baseline (non-SIMD) WASM path.
+      // Use the matching baseline ONNX Runtime Web assets for browsers without SIMD.
+      // Keep these pinned to the exact runtime version bundled by Transformers.js 3.8.1.
+      env.backends.onnx.wasm.proxy = false;
       env.backends.onnx.wasm.simd = false;
       env.backends.onnx.wasm.numThreads = 1;
+      env.backends.onnx.wasm.wasmPaths = {
+        mjs: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/dist/ort-wasm.mjs",
+        wasm: "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0-dev.20250409-89f8206ba4/dist/ort-wasm.wasm",
+      };
 
       return pipeline("text-generation", MODEL_ID, {
         dtype: "q4",
