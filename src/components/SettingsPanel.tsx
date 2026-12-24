@@ -27,7 +27,7 @@ type SectionId =
   | "profile" | "blocked" | "theme" | "account" | "feedback" | "streaks"
   | "guidelines" | "helpline" | "modteam" | "friends" | "modinbox"
   | "appeals" | "mod" | "reports" | "cfeedback" | "userban" | "edit" | "help" | "prompts"
-  | "sounds" | "analytics" | "adagent" | "siteagent" | "about" | "featuretoggles" | "rooms" | "holidays" | "achievements" | "timecapsule";
+  | "sounds" | "seasonal" | "analytics" | "adagent" | "siteagent" | "about" | "featuretoggles" | "rooms" | "holidays" | "achievements" | "timecapsule";
 
 interface SectionDef { id: SectionId; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number; }
 
@@ -88,6 +88,7 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
     { id: "blocked", label: "Blocked users", icon: Ban },
     { id: "achievements", label: "Achievements", icon: Trophy },
     { id: "sounds", label: "Notification sounds", icon: Bell },
+    { id: "seasonal", label: "Seasonal effects", icon: PartyPopper },
     { id: "theme", label: theme === "dark" ? "Light mode" : "Dark mode", icon: theme === "dark" ? Sun : Moon },
     { id: "account", label: "Account", icon: KeyRound },
     { id: "modteam", label: "Moderation team", icon: Users },
@@ -164,6 +165,7 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
           {section === "friends" && <FriendRequestsTab/>}
           {section === "blocked" && <BlockedTab/>}
           {section === "sounds" && <SoundSettings/>}
+          {section === "seasonal" && <SeasonalEffectsTab/>}
           {section === "analytics" && isCreator && <AnalyticsTab/>}
           {section === "adagent" && isCreator && <AdAgentTab/>}
           {section === "siteagent" && isCreator && <WebsiteAgentTab/>}
@@ -1189,6 +1191,28 @@ function TopicRoomsTab() {
           </div>
         ))}
         {rows.length === 0 && <p className="text-sm text-muted-foreground">No topic rooms yet.</p>}
+      </div>
+    </div>
+  );
+}
+
+function SeasonalEffectsTab() {
+  const [enabled, setEnabled] = useState(() =>
+    typeof window === "undefined" || localStorage.getItem("sidethoughts-seasonal-effects") !== "false"
+  );
+  function update(value: boolean) {
+    setEnabled(value);
+    localStorage.setItem("sidethoughts-seasonal-effects", String(value));
+    window.dispatchEvent(new CustomEvent("seasonal-effects-updated", { detail: { enabled: value } }));
+  }
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
+        <div className="space-y-1">
+          <Label htmlFor="seasonal-effects">Show seasonal decorations</Label>
+          <p className="text-xs text-muted-foreground">Turn snowfall, holiday decorations, and seasonal effects on or off on this device.</p>
+        </div>
+        <Switch id="seasonal-effects" checked={enabled} onCheckedChange={update}/>
       </div>
     </div>
   );
