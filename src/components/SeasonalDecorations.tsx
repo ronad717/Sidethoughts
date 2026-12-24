@@ -20,7 +20,6 @@ const SNOWFLAKES = Array.from({ length: 76 }, (_, i) => ({
   delay: -((i * 1.37) % 19),
   duration: 13 + (i % 9) * 2.4,
   size: 8 + (i % 5) * 3,
-  top: (i * 29) % 100,
 }));
 
 export function SeasonalDecorations() {
@@ -108,7 +107,7 @@ export function SeasonalDecorations() {
         <div className="seasonal-corner seasonal-left">🎄</div>
         <div className="seasonal-corner seasonal-right">🎄</div>
         <div className="seasonal-snow">{SNOWFLAKES.map((f, i) =>
-          <span key={i} style={{ left: `${f.left}%`, top: `${f.top}vh`, animationDelay: `${f.delay}s`, animationDuration: `${f.duration}s`, fontSize: `${f.size}px` }}>❄</span>)}</div>
+          <span key={i} style={{ left: `${f.left}%`, top: "-12vh", animationDelay: `${f.delay}s`, animationDuration: `${f.duration}s`, fontSize: `${f.size}px` }}>❄</span>)}</div>
       </>}
       {theme === "ramadan" && <>
         <div className="seasonal-moon">☾</div>
