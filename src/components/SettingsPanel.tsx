@@ -1231,7 +1231,7 @@ function HolidaysTab() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">A banner shows automatically on the room picker while a holiday's date range is active. Turn any one off, edit its dates, or add your own — nothing here is fixed.</p>
+      <p className="text-sm text-muted-foreground">When a holiday is active, its decorations appear throughout the website (for example, falling snow for the winter holidays and lanterns and a crescent for Ramadan). Turn any one off, edit its dates, or add your own — nothing here is fixed.</p>
       <div className="rounded-lg border border-border p-3 space-y-2">
         <p className="text-sm font-medium">Add a holiday / season</p>
         <div className="flex gap-2">
