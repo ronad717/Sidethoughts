@@ -138,6 +138,15 @@ export function SettingsPanel({ open, onOpenChange }: { open: boolean; onOpenCha
             <div className="flex flex-col divide-y divide-border rounded-lg border border-border overflow-hidden">
               {sections.map(s => {
                 const Icon = s.icon;
+                if (s.id === "seasonal") {
+                  return (
+                    <div key={s.id} className="flex items-center gap-3 px-4 py-3.5">
+                      <Icon className="w-4 h-4 text-muted-foreground"/>
+                      <span className="text-sm text-foreground flex-1">{s.label}</span>
+                      <SeasonalEffectsSwitch/>
+                    </div>
+                  );
+                }
                 return (
                   <button
                     key={s.id}
@@ -1196,7 +1205,7 @@ function TopicRoomsTab() {
   );
 }
 
-function SeasonalEffectsTab() {
+function SeasonalEffectsSwitch() {
   const [enabled, setEnabled] = useState(() =>
     typeof window === "undefined" || localStorage.getItem("sidethoughts-seasonal-effects") !== "false"
   );
@@ -1205,14 +1214,18 @@ function SeasonalEffectsTab() {
     localStorage.setItem("sidethoughts-seasonal-effects", String(value));
     window.dispatchEvent(new CustomEvent("seasonal-effects-updated", { detail: { enabled: value } }));
   }
+  return <Switch aria-label="Show seasonal decorations" checked={enabled} onCheckedChange={update}/>;
+}
+
+function SeasonalEffectsTab() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-4 rounded-lg border border-border p-4">
         <div className="space-y-1">
-          <Label htmlFor="seasonal-effects">Show seasonal decorations</Label>
+          <Label>Show seasonal decorations</Label>
           <p className="text-xs text-muted-foreground">Turn snowfall, holiday decorations, and seasonal effects on or off on this device.</p>
         </div>
-        <Switch id="seasonal-effects" checked={enabled} onCheckedChange={update}/>
+        <SeasonalEffectsSwitch/>
       </div>
     </div>
   );
