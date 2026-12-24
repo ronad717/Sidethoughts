@@ -35,7 +35,7 @@ export function Welcome() {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-background app-glow p-6 overflow-y-auto">
       <div className="max-w-xl w-full text-center animate-rise">
-        <img src="/sidethoughts-logo.png" alt={`${config.brandName} logo`} width={104} height={104} className="mx-auto mb-7 drop-shadow-lg" />
+        <div className="mx-auto mb-7 h-[104px] w-[104px] shrink-0 grid place-items-center overflow-visible"><img src="/sidethoughts-logo.png" alt={`${config.brandName} logo`} width={104} height={104} className="block h-full w-full object-contain drop-shadow-lg" style={{ objectFit: "contain" }} /></div>
         <h1 className="text-5xl md:text-6xl font-semibold tracking-tight text-foreground">
           Welcome to <span className="text-gradient">{config.brandName}</span>
         </h1>
