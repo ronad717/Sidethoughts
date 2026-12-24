@@ -151,7 +151,7 @@ export function RoomPicker({ onPick, onQuiet, onGames }: { onPick: (r: string) =
                 <p className="mt-3 text-base md:text-lg text-muted-foreground">share anything — random thoughts, daily moments, facts, or vents</p>
               </button>
               <button
-                onClick={() => onPick("chat")
+                onClick={() => onPick("chat")}
                 className="group rounded-2xl sm:rounded-3xl border border-border surface-card hover:surface-card-hover p-5 sm:p-10 text-left hover:border-primary/60"
               >
                 <div className="text-4xl sm:text-5xl mb-4 sm:mb-5 transition-transform group-hover:scale-110">💬</div>
