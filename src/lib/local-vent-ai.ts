@@ -10,6 +10,12 @@ async function getGenerator(onProgress?: (message: string) => void) {
       const { pipeline, env } = await import("@huggingface/transformers");
       env.allowRemoteModels = true;
       env.allowLocalModels = false;
+
+      // Some mobile browsers/environments do not expose WebAssembly SIMD.
+      // Force ONNX Runtime Web to use its baseline (non-SIMD) WASM path.
+      env.backends.onnx.wasm.simd = false;
+      env.backends.onnx.wasm.numThreads = 1;
+
       return pipeline("text-generation", MODEL_ID, {
         dtype: "q4",
         progress_callback: (event: Progress) => {
