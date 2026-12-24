@@ -233,7 +233,7 @@ button, [role="button"] { -webkit-tap-highlight-color: transparent; }
 
 
 /* Holiday overlays: subtle, non-interactive decorations shared across the app. */
-.seasonal-decor { --seasonal-accent:#d6b46a; position:fixed; inset:0; z-index:25; overflow:hidden; pointer-events:none; color:var(--seasonal-accent); }
+.seasonal-decor { --seasonal-accent:#d6b46a; position:fixed; inset:0; z-index:60; overflow:hidden; pointer-events:none; color:var(--seasonal-accent); }
 .seasonal-garland { position:absolute; top:0; left:0; right:0; display:flex; justify-content:space-around; align-items:flex-start; height:54px; padding:2px 3vw 0; border-top:2px solid color-mix(in srgb,var(--seasonal-accent) 65%,transparent); border-radius:0 0 50% 50%; opacity:.82; filter:drop-shadow(0 2px 7px color-mix(in srgb,var(--seasonal-accent) 28%,transparent)); }
 .seasonal-garland span { font-size:clamp(12px,2vw,21px); animation:seasonal-sway 4s ease-in-out infinite alternate; }
 .seasonal-garland span:nth-child(2n) { animation-delay:-1.5s; }
