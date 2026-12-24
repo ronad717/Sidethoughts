@@ -67,7 +67,7 @@ export function SeasonalDecorations() {
   // Give actual chat message bubbles a tiny settled-snow edge. The observer
   // also catches messages added after the conversation initially renders.
   useEffect(() => {
-    if (!/christmas|winter holidays/i.test(holiday.name) || !visible) return;
+    if (!holiday || !/christmas|winter holidays/i.test(holiday.name) || !visible) return;
     const selector = '[data-message-bubble], .message-bubble, .chat-bubble, .chat-message, [class*="message-bubble"], [class*="chat-message"]';
     const decorate = (root: ParentNode) => {
       root.querySelectorAll<HTMLElement>(selector).forEach((node) => node.classList.add("seasonal-snowcap"));
