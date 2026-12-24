@@ -64,7 +64,8 @@ export function SeasonalDecorations() {
     };
   }, []);
 
-  const name = holiday?.name.toLowerCase() ?? "";
+  const activeHoliday = calendarHoliday() ?? holiday;
+  const name = activeHoliday?.name.toLowerCase() ?? "";
 
   // Give actual chat message bubbles a tiny settled-snow edge. The observer
   // also catches messages added after the conversation initially renders.
@@ -90,7 +91,7 @@ export function SeasonalDecorations() {
     };
   }, [holiday, visible]);
 
-  if (!holiday || !visible) return null;
+  if (!activeHoliday || (!calendarHoliday() && !visible)) return null;
   const theme = /ramadan/.test(name) ? "ramadan"
     : /eid/.test(name) ? "eid"
     : /christmas|winter holidays/.test(name) ? "christmas"
@@ -101,13 +102,14 @@ export function SeasonalDecorations() {
 
   return createPortal(
     <div aria-hidden="true" className={`seasonal-decor seasonal-${theme}`}
-      style={{ "--seasonal-accent": holiday.accent_color || "#d6b46a", zIndex: 2147483000 } as React.CSSProperties}>
+      style={{ "--seasonal-accent": activeHoliday.accent_color || "#d6b46a", zIndex: 2147483000, position: "fixed", inset: 0, pointerEvents: "none", overflow: "hidden" } as React.CSSProperties}>
+      <div style={{ position: "fixed", top: 8, left: "50%", transform: "translateX(-50%)", zIndex: 2147483647, padding: "6px 12px", borderRadius: 999, background: "#064e3b", color: "#fff", font: "bold 12px/1.2 sans-serif", boxShadow: "0 2px 12px #0008" }}>SEASONAL LAYER ACTIVE</div>
       {theme === "christmas" && <>
         <div className="seasonal-garland"><span>✦</span><span>🔴</span><span>✦</span><span>🟡</span><span>✦</span><span>🔴</span><span>✦</span><span>🟡</span><span>✦</span></div>
         <div className="seasonal-corner seasonal-left">🎄</div>
         <div className="seasonal-corner seasonal-right">🎄</div>
         <div className="seasonal-snow">{SNOWFLAKES.map((f, i) =>
-          <span key={i} style={{ left: `${f.left}%`, top: "-12vh", animationDelay: `${f.delay}s`, animationDuration: `${f.duration}s`, fontSize: `${f.size}px` }}>❄</span>)}</div>
+          <span key={i} style={{ position: "absolute", left: `${f.left}%`, top: "-12vh", animationDelay: `${f.delay}s`, animationDuration: `${f.duration}s`, fontSize: `${f.size}px` }}>❄</span>)}</div>
       </>}
       {theme === "ramadan" && <>
         <div className="seasonal-moon">☾</div>
