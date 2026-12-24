@@ -6,7 +6,7 @@ import { Heart, RotateCcw, Send, Sparkles, UserRound } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string };
 
-const opening = "Hey. I'm here to listen, not judge or rush you into fixing anything. You can start wherever you want — what's been on your mind?";
+const opening = "Hey! I'm your SideThoughts companion. We can talk about absolutely ordinary stuff, swap random thoughts, laugh about something, or get into whatever's on your mind. And if you ever need to vent, I'm here for that too. What's up?";
 const CRISIS_TERMS = /\b(suicid(?:e|al)|kill myself|end my life|hurt myself|self[- ]?harm|overdose|want to die|kill someone|hurt someone)\b/i;
 const safetyReply = "I'm really glad you told me. I want to take this seriously. If you might act on these thoughts or someone is in immediate danger, please contact local emergency services now and reach out to a trusted person who can stay with you. You don't have to handle this alone. Are you in immediate danger right now?";
 
@@ -14,7 +14,7 @@ export function VentCompanion() {
   const [messages, setMessages] = useState<Message[]>([{ role: "assistant", content: opening }]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState("The private AI model loads on this device the first time you chat.");
+  const [status, setStatus] = useState("Here for everyday chats, random thoughts, and venting. The private AI model loads on this device the first time you chat.");
   const [error, setError] = useState<string | null>(null);
   const [safetyMode, setSafetyMode] = useState(false);
 
@@ -61,10 +61,10 @@ export function VentCompanion() {
       <div className="flex items-start gap-3">
         <div className="rounded-full bg-primary/10 p-3"><Heart className="h-5 w-5 text-primary" /></div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-foreground">A place to let it out</h3>
+          <h3 className="font-semibold text-foreground">Your SideThoughts Companion</h3>
           <p className="text-sm text-muted-foreground mt-1">A real language model runs on your device. No AI API key, paid account, or message-based AI bill.</p>
         </div>
-        <Button variant="ghost" size="icon" onClick={startOver} aria-label="Start a new vent"><RotateCcw className="h-4 w-4" /></Button>
+        <Button variant="ghost" size="icon" onClick={startOver} aria-label="Start a new chat"><RotateCcw className="h-4 w-4" /></Button>
       </div>
       <div className="rounded-xl border border-border bg-background/60 p-3 sm:p-4 space-y-4 max-h-[48vh] overflow-y-auto" aria-live="polite">
         {messages.map((message, index) => <div key={index} className={`flex gap-2.5 ${message.role === "user" ? "justify-end" : "justify-start"}`}>
@@ -75,7 +75,7 @@ export function VentCompanion() {
         {busy && <p className="text-xs text-muted-foreground animate-pulse">{status}</p>}
       </div>
       <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="space-y-2">
-        <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Let it out… you can write as much or as little as you want." maxLength={1800} rows={3} disabled={busy} aria-label="Your message to the vent companion" />
+        <Textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Say hi, ask something, share a random thought, or let it out…" maxLength={1800} rows={3} disabled={busy} aria-label="Your message to the vent companion" />
         <div className="flex items-center justify-between gap-3">
           <span className="text-xs text-muted-foreground">{draft.length}/1800</span>
           <Button type="submit" disabled={busy || !draft.trim()}><Send className="h-4 w-4 mr-2" />{busy ? "Listening…" : "Send"}</Button>
