@@ -4,6 +4,7 @@ import { AgeGate } from "@/components/AgeGate";
 import { Welcome } from "@/components/Welcome";
 import { Guidelines } from "@/components/Guidelines";
 import { RoomPicker } from "@/components/RoomPicker";
+import { SeasonalDecorations } from "@/components/SeasonalDecorations";
 import { ChatRoom } from "@/components/ChatRoom";
 import { BanScreen } from "@/components/BanScreen";
 
@@ -242,6 +243,7 @@ function TopBar({ room, counts, unread, modBadge, isMod, onSettings, onDMs, onQu
   }, []);
   return (
     <div className="sticky top-0 z-30 border-b border-border bg-background/80 backdrop-blur">
+      <SeasonalDecorations />
       <div className="max-w-4xl mx-auto w-full px-2 sm:px-4 py-2 sm:py-3 flex items-center gap-2 min-w-0">
         <div className="min-w-0 flex-1 text-xs text-muted-foreground flex items-center gap-1">
           <span className="truncate max-w-[7rem] sm:max-w-none" style={account?.is_creator ? { color: account.text_color || "#FFC42E", fontWeight: 600 } : (account?.text_color ? { color: account.text_color } : undefined)}>{account?.username ?? (sessionLoading ? "loading..." : "guest")}</span>
