@@ -228,7 +228,41 @@ function IndexContent() {
   }, [account?.account_number]);
 
   if (loading) {
-    return <div className="min-h-screen grid place-items-center text-muted-foreground">loading...</div>;
+    return (
+      <main className="min-h-screen bg-background px-6 py-16 text-foreground">
+        <div className="mx-auto max-w-3xl space-y-6">
+          <p className="text-sm font-medium tracking-wide text-muted-foreground">SIDETHOUGHTS</p>
+          <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
+            Anonymous conversations, chat, and posts — without judgment
+          </h1>
+          <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
+            Share what's on your mind, post everyday updates, or talk with people anonymously.
+            SideThoughts is a welcoming place for honest conversations, quiet moments, and a little company.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <section className="rounded-xl border border-border p-4">
+              <h2 className="font-semibold">Share anonymously</h2>
+              <p className="mt-1 text-sm text-muted-foreground">No public profile or personal introduction needed.</p>
+            </section>
+            <section className="rounded-xl border border-border p-4">
+              <h2 className="font-semibold">Chat or just browse</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Join conversations, read community posts, or take a quiet break.</p>
+            </section>
+            <section className="rounded-xl border border-border p-4">
+              <h2 className="font-semibold">A moderated space</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Community guidelines and reporting help keep things respectful.</p>
+            </section>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Your space to express yourself, connect at your own pace, and leave whenever you like.
+          </p>
+          <nav className="flex flex-wrap gap-4 text-sm underline underline-offset-4">
+            <a href="/about">About SideThoughts</a>
+            <a href="/safety">Safety and moderation</a>
+          </nav>
+        </div>
+      </main>
+    );
   }
   if (activeBan) return <BanScreen/>;
   if (ageBlocked) return <AgeGate/>;
