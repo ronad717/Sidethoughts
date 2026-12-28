@@ -92,7 +92,7 @@ function IndexContent() {
     }
 
     void checkForNewPolls();
-    const timer = window.setInterval(() => { void checkForNewPolls(); }, 15000);
+    const timer = window.setInterval(() => { void checkForNewPolls(); }, 60000); // Poll less often; alerts remain available without frequent database reads.
     return () => { alive = false; window.clearInterval(timer); };
   }, [account?.account_number]);
 
@@ -111,7 +111,7 @@ function IndexContent() {
     }
 
     void checkTimeCapsules();
-    const timer = window.setInterval(() => { void checkTimeCapsules(); }, 10000);
+    const timer = window.setInterval(() => { void checkTimeCapsules(); }, 60000); // Time-capsule delivery checks do not need second-level precision.
     return () => { alive = false; window.clearInterval(timer); };
   }, [account?.account_number]);
 
@@ -177,7 +177,7 @@ function IndexContent() {
     const ch = supabase.channel("gearbadge")
       .on("postgres_changes", { event: "*", schema: "public", table: "mod_team_messages" }, () => load())
       .subscribe();
-    const t = setInterval(load, 10000);
+    const t = setInterval(load, 30000); // Badge counts can tolerate a short refresh delay.
     return () => { alive = false; clearInterval(t); supabase.removeChannel(ch); };
   }, [account?.id, isMod, account]);
 
@@ -191,7 +191,7 @@ function IndexContent() {
       setCounts(c);
     }
     load();
-    const t = setInterval(load, 5_000);
+    const t = setInterval(load, 30_000); // Counts are informational, not live presence signals.
     return () => clearInterval(t);
   }, []);
 
@@ -223,7 +223,7 @@ function IndexContent() {
       setNotificationUnreadCount(unreadRows.length);
     }
     void loadNotifications();
-    const timer = window.setInterval(() => { void loadNotifications(); }, 8000);
+    const timer = window.setInterval(() => { void loadNotifications(); }, 30000); // Keep the inbox badge fresh without polling every few seconds.
     return () => { alive = false; window.clearInterval(timer); };
   }, [account?.account_number]);
 
@@ -249,7 +249,7 @@ function IndexContent() {
   }
   if (!currentRoom) return (
     <>
-      <RoomPicker onPick={setCurrentRoom} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}/>
+      <RoomPicker counts={counts} onPick={setCurrentRoom} onQuiet={() => setQuietOpen(true)} onGames={() => setGamesOpen(true)}/>
       <TopBar
         room={null} counts={counts} unread={unread} modBadge={modBadge} isMod={isMod}
         notificationUnreadCount={notificationUnreadCount} onNotificationCountChange={setNotificationUnreadCount}
