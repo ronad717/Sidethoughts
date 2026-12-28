@@ -11,9 +11,8 @@ import { toast } from "sonner";
 
 type Holiday = { id: string; name: string; emoji: string; description: string | null; accent_color: string | null };
 
-export function RoomPicker({ onPick, onQuiet, onGames }: { onPick: (r: string) => void; onQuiet?: () => void; onGames?: () => void }) {
+export function RoomPicker({ onPick, onQuiet, onGames, counts }: { onPick: (r: string) => void; onQuiet?: () => void; onGames?: () => void; counts: { vent: number; chat: number } }) {
   const { account } = useSession();
-  const [counts, setCounts] = useState({ vent: 0, chat: 0 });
   const [visits, setVisits] = useState<{ unique: number; total: number } | null>(null);
   const { total: playingNow } = useGameActivity();
   const prompt = todaysPrompt();
@@ -37,20 +36,6 @@ export function RoomPicker({ onPick, onQuiet, onGames }: { onPick: (r: string) =
     };
     window.addEventListener("site-config-updated", onUpdate);
     return () => window.removeEventListener("site-config-updated", onUpdate);
-  }, []);
-
-  useEffect(() => {
-    async function load() {
-      const { data } = await supabase.rpc("get_room_counts");
-      const c = { vent: 0, chat: 0 };
-      (data ?? []).forEach((r: { room: string | null; count: number }) => {
-        if (r.room === "vent" || r.room === "chat") c[r.room] = r.count;
-      });
-      setCounts(c);
-    }
-    load();
-    const t = setInterval(load, 5_000);
-    return () => clearInterval(t);
   }, []);
 
   useEffect(() => {
