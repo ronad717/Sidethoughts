@@ -15,9 +15,13 @@ export class LiveRoom extends ChatRoom {
     this.env = env;
   }
 
-  // Outside requests always arrive as /v1/rooms/..., so they cannot reach /refresh.
+  // Outside requests always arrive as /v1/rooms/..., so they cannot reach /refresh or /count.
   async fetch(request) {
     const [, action, room] = new URL(request.url).pathname.split("/");
+    if (action === "count") {
+      const open = this.ctx.getWebSockets().map((s) => s.deserializeAttachment()?.accountId).filter(Boolean);
+      return new Response(String(new Set(open).size));
+    }
     if (action !== "refresh") return super.fetch(request);
     await this.refresh(decodeURIComponent(room));
     return new Response("ok");

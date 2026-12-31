@@ -1,14 +1,16 @@
-// Sends social and moderation requests to their handlers, everything else to index.js.
+// Sends social, moderation and member requests to their handlers, everything else to index.js.
 import app from "./index.js";
 import { handleSocial } from "./social.js";
 import { handleModeration } from "./moderation.js";
+import { handleMembers } from "./members.js";
 import { refreshRooms } from "./live.js";
 export { LiveRoom as ChatRoom } from "./live.js";
 
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
-    if (!/^\/v1\/(friends|dms|blocks|profile|mod|appeals)(\/|$)/.test(pathname)) return app.fetch(request, env);
+    // Room sockets (/v1/rooms/...) stay in index.js; only the list itself is handled here.
+    if (!/^\/v1\/((friends|dms|blocks|profile|mod|appeals|account|members)(\/|$)|rooms$)/.test(pathname)) return app.fetch(request, env);
     const origin = request.headers.get("Origin");
     if (origin && !(env.ALLOWED_ORIGINS ?? "").split(",").includes(origin)) return new Response("Forbidden", { status: 403 });
     const headers = { "Cache-Control": "no-store", Vary: "Origin" };
@@ -20,7 +22,9 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     const ip = request.headers.get("CF-Connecting-IP");
     if (!ip) return new Response("Bad request", { status: 400 });
-    const { status, body } = await (/^\/v1\/(mod|appeals)/.test(pathname) ? handleModeration : handleSocial)(request, env, pathname, ip);
+    const handler = /^\/v1\/(mod|appeals)/.test(pathname) ? handleModeration
+      : /^\/v1\/(account|members|rooms)/.test(pathname) ? handleMembers : handleSocial;
+    const { status, body } = await handler(request, env, pathname, ip);
     // Make open chats drop or restore messages after a ban changes.
     if (status < 300 && request.method !== "GET" && /^\/v1\/mod\/(bans|strikes|appeals)/.test(pathname)) await refreshRooms(env);
     return Response.json(body, { status, headers });
