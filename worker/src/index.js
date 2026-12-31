@@ -1,27 +1,15 @@
 // Visitor identity. The browser holds only a random token; D1 holds only its hash.
-const HOURLY_ACCOUNTS_PER_IP = 10;
+import { sha256, newToken, findSession, activeBan } from "./identity.js";
+import { generateUsername } from "./rules.js";
+export { ChatRoom } from "./chat.js";
 
-const hex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
-const sha256 = async (s) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-const newToken = () => hex(crypto.getRandomValues(new Uint8Array(32)));
+const HOURLY_ACCOUNTS_PER_IP = 10;
 
 const publicProfile = (a) => ({
   id: a.id, username: a.username, pronouns: a.pronouns, bio: a.bio, flair: a.flair,
   text_color: a.text_color, font_family: a.font_family, strikes: a.strikes,
   is_creator: !!a.is_creator, is_moderator: !!a.is_moderator,
 });
-
-async function findSession(db, request) {
-  const token = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get("Authorization") ?? "")?.[1];
-  if (!token) return null;
-  return db.prepare(
-    "SELECT a.* FROM device_sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ? AND s.revoked_at IS NULL",
-  ).bind(await sha256(token)).first();
-}
-
-const activeBan = (db, accountId, ip) => db.prepare(
-  "SELECT id, reason, lift_at FROM bans WHERE active = 1 AND lift_at > ? AND (account_id = ? OR ip = ?) ORDER BY lift_at DESC LIMIT 1",
-).bind(new Date().toISOString(), accountId, ip).first();
 
 async function issueToken(db, accountId) {
   const token = newToken();
@@ -36,6 +24,23 @@ async function exchangeLegacyCode(db, code) {
   return db.prepare(
     "UPDATE accounts SET account_number = ? WHERE account_number = ? AND is_creator = 0 AND is_moderator = 0 RETURNING *",
   ).bind(`migrated:${crypto.randomUUID()}`, code).first();
+}
+
+async function freeUsername(db) {
+  for (let i = 0; i < 5; i++) {
+    const name = generateUsername();
+    if (!(await db.prepare("SELECT 1 FROM accounts WHERE username = ?").bind(name).first())) return name;
+  }
+  return `anonymous-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+async function joinRoom(request, env, path) {
+  const room = decodeURIComponent(path);
+  const known = ["chat", "vent", "mod"].includes(room) ||
+    (await env.DB.prepare("SELECT 1 FROM custom_rooms WHERE slug = ? AND visible = 1").bind(room).first());
+  if (!known) return new Response("No such room", { status: 404 });
+  if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected WebSocket", { status: 426 });
+  return env.ROOMS.get(env.ROOMS.idFromName(room)).fetch(request);
 }
 
 async function handle(request, env) {
@@ -66,7 +71,7 @@ async function handle(request, env) {
       const id = crypto.randomUUID();
       account = await db.prepare(
         "INSERT INTO accounts (id, account_number, username, ip, created_at) VALUES (?, ?, ?, ?, ?) RETURNING *",
-      ).bind(id, `device:${id}`, `anonymous-${id.slice(0, 8)}`, ip, new Date().toISOString()).first();
+      ).bind(id, `device:${id}`, await freeUsername(db), ip, new Date().toISOString()).first();
     }
     const token = await issueToken(db, account.id);
     return { status: 201, body: { token, account: publicProfile(account), ban: await activeBan(db, account.id, ip) } };
@@ -80,6 +85,8 @@ export default {
     const origin = request.headers.get("Origin");
     const allowed = (env.ALLOWED_ORIGINS ?? "").split(",").filter(Boolean);
     if (origin && !allowed.includes(origin)) return new Response("Forbidden", { status: 403 });
+    const room = /^\/v1\/rooms\/([^/]+)\/socket$/.exec(new URL(request.url).pathname)?.[1];
+    if (room) return joinRoom(request, env, room);
     const headers = { "Cache-Control": "no-store", Vary: "Origin" };
     if (origin) {
       headers["Access-Control-Allow-Origin"] = origin;
