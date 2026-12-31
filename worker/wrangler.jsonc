@@ -1,6 +1,6 @@
 {
   "name": "sidethoughts-api-staging",
-  "main": "src/index.js",
+  "main": "src/router.js",
   "compatibility_date": "2026-12-01",
   "d1_databases": [
     { "binding": "DB", "database_name": "sidethoughts-staging", "database_id": "00274931-9db1-43b8-b2d1-0c0903347f32", "migrations_dir": "migrations" }
