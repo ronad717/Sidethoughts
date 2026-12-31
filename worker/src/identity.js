@@ -9,15 +9,22 @@ const STAFF_SESSION_MS = 30 * 86400_000;
 export async function findSession(db, request) {
   const token = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get("Authorization") ?? "")?.[1];
   if (!token) return null;
-  return db.prepare(
+  const account = await db.prepare(
     "SELECT a.* FROM device_sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = ? AND s.revoked_at IS NULL " +
       "AND (a.is_creator = 0 OR s.created_at > ?)",
   ).bind(await sha256(token), new Date(Date.now() - STAFF_SESSION_MS).toISOString()).first();
+  // Keep the address current, so bans follow people whose IP changes.
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (account && ip && ip !== account.ip) {
+    await db.prepare("UPDATE accounts SET ip = ? WHERE id = ?").bind(ip, account.id).run();
+    account.ip = ip;
+  }
+  return account;
 }
 
 export const activeBan = (db, accountId, ip) => db.prepare(
-  "SELECT id, reason, lift_at FROM bans WHERE active = 1 AND lift_at > ? AND (account_id = ? OR ip = ?) ORDER BY lift_at DESC LIMIT 1",
-).bind(new Date().toISOString(), accountId, ip).first();
+  "SELECT id, reason, lift_at FROM bans WHERE active = 1 AND lift_at > ? AND (account_id = ? OR ip = ? OR id IN (SELECT ban_id FROM ban_ips WHERE ip = ?)) ORDER BY lift_at DESC LIMIT 1",
+).bind(new Date().toISOString(), accountId, ip, ip).first();
 
 export async function issueToken(db, accountId) {
   const token = newToken();

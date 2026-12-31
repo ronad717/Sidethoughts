@@ -1,14 +1,14 @@
-// Run from worker/: node --experimental-sqlite --test test/identity.test.mjs
+// Run from worker/: node --experimental-sqlite --test test/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import worker from "../src/index.js";
 
 // Minimal stand-in for the D1 API, backed by in-memory SQLite.
 function d1() {
   const db = new DatabaseSync(":memory:");
-  for (const f of ["0001_initial.sql", "0002_device_sessions.sql"])
+  for (const f of readdirSync(new URL("../migrations/", import.meta.url)).sort())
     db.exec(readFileSync(new URL(`../migrations/${f}`, import.meta.url), "utf8"));
   const prepare = (sql) => {
     let args = [];

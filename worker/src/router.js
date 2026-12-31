@@ -2,7 +2,8 @@
 import app from "./index.js";
 import { handleSocial } from "./social.js";
 import { handleModeration } from "./moderation.js";
-export { ChatRoom } from "./chat.js";
+import { refreshRooms } from "./live.js";
+export { LiveRoom as ChatRoom } from "./live.js";
 
 export default {
   async fetch(request, env) {
@@ -20,6 +21,8 @@ export default {
     const ip = request.headers.get("CF-Connecting-IP");
     if (!ip) return new Response("Bad request", { status: 400 });
     const { status, body } = await (/^\/v1\/(mod|appeals)/.test(pathname) ? handleModeration : handleSocial)(request, env, pathname, ip);
+    // Make open chats drop or restore messages after a ban changes.
+    if (status < 300 && request.method !== "GET" && /^\/v1\/mod\/(bans|strikes|appeals)/.test(pathname)) await refreshRooms(env);
     return Response.json(body, { status, headers });
   },
 };
