@@ -25,7 +25,7 @@ async function setup(room = "chat") {
   const join = async (id, staff = 0) => {
     const token = id.padEnd(64, "0").replace(/[^0-9a-f]/g, "a");
     db.prepare("INSERT INTO accounts (id, account_number, username, is_creator) VALUES (?, ?, ?, ?)").run(id, id, id, staff);
-    db.prepare("INSERT INTO device_sessions (token_hash, account_id, created_at) VALUES (?, ?, 'now')").run(await sha256(token), id);
+    db.prepare("INSERT INTO device_sessions (token_hash, account_id, created_at) VALUES (?, ?, '2999-01-01T00:00:00.000Z')").run(await sha256(token), id);
     let state = { room, ip: "203.0.113.1" };
     const ws = { got: [], closed: null, send: (d) => ws.got.push(JSON.parse(d)), close: (c) => (ws.closed = c),
       serializeAttachment: (s) => (state = s), deserializeAttachment: () => state };
@@ -78,4 +78,16 @@ test("a slur bans the sender and blocks further messages", async () => {
   await v.do({ type: "send", content: "hi" });
   assert.equal(count("SELECT count(*) n FROM bans"), 1);
   assert.equal(count("SELECT count(*) n FROM messages"), 0);
+});
+
+test("visitors get 5 GIFs per 15 minutes, 7 seconds apart", async () => {
+  const { db, join } = await setup();
+  const v = await join("visitor");
+  const gif = { type: "send", gifUrl: "https://media.giphy.com/media/vFKqnCdLPNOKc/giphy.gif" };
+  for (let i = 0; i < 6; i++) {
+    await v.do(gif);
+    db.exec("UPDATE messages SET created_at = '2000-01-01T00:00:00.000Z'");
+  }
+  assert.equal(v.got.filter((e) => e.type === "message").length, 5);
+  assert.equal(v.got.at(-1).error, "only 5 GIFs every 15 minutes");
 });
