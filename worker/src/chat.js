@@ -4,6 +4,9 @@ import { REACTIONS, hasSlur, isGifUrl } from "./rules.js";
 
 export const KEEP = 30;
 const PRUNE_EVERY = 10;
+const MESSAGE_GAP_MS = 7000;
+const GIF_LIMIT = 5;
+const GIF_WINDOW_MS = 15 * 60_000;
 
 const now = () => new Date().toISOString();
 const isStaff = (a) => !!(a.is_creator || a.is_moderator);
@@ -156,12 +159,11 @@ export class ChatRoom {
       const last = await this.db.prepare(
         `SELECT created_at FROM ${table} WHERE account_id = ? AND room = ? ORDER BY created_at DESC LIMIT 1`,
       ).bind(me.id, state.room).first();
-      const wait = Date.now() - Date.parse(me.created_at) >= 30 * 60_000 ? 7000 : 15000;
-      if (last && Date.now() - Date.parse(last.created_at) < wait) return fail("slow down");
+      if (last && Date.now() - Date.parse(last.created_at) < MESSAGE_GAP_MS) return fail("slow down");
       if (gif) {
         const key = `gif:${me.id}`;
-        const recent = ((await this.ctx.storage.get(key)) ?? []).filter((t) => Date.now() - t < 600_000);
-        if (recent.length >= 3) return fail("only 3 GIFs every 10 minutes");
+        const recent = ((await this.ctx.storage.get(key)) ?? []).filter((t) => Date.now() - t < GIF_WINDOW_MS);
+        if (recent.length >= GIF_LIMIT) return fail("only 5 GIFs every 15 minutes");
         await this.ctx.storage.put(key, [...recent, Date.now()]);
       }
     }

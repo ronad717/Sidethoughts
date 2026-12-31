@@ -1,5 +1,6 @@
 // Visitor identity. The browser holds only a random token; D1 holds only its hash.
-import { sha256, newToken, findSession, activeBan } from "./identity.js";
+import { findSession, activeBan, issueToken } from "./identity.js";
+import { handleStaff } from "./staff.js";
 import { generateUsername } from "./rules.js";
 export { ChatRoom } from "./chat.js";
 
@@ -10,13 +11,6 @@ const publicProfile = (a) => ({
   text_color: a.text_color, font_family: a.font_family, strikes: a.strikes,
   is_creator: !!a.is_creator, is_moderator: !!a.is_moderator,
 });
-
-async function issueToken(db, accountId) {
-  const token = newToken();
-  await db.prepare("INSERT INTO device_sessions (token_hash, account_id, created_at) VALUES (?, ?, ?)")
-    .bind(await sha256(token), accountId, new Date().toISOString()).run();
-  return token;
-}
 
 // One-time swap of an old account number. Staff can never be taken over this way.
 async function exchangeLegacyCode(db, code) {
@@ -49,6 +43,8 @@ async function handle(request, env) {
   // Set by Cloudflare, so the browser cannot choose it.
   const ip = request.headers.get("CF-Connecting-IP");
   if (!ip) return { status: 400, body: { error: "missing client address" } };
+
+  if (pathname.startsWith("/v1/staff/")) return handleStaff(request, env, pathname, ip);
 
   if (request.method === "GET" && pathname === "/v1/me") {
     const account = await findSession(db, request);
@@ -91,7 +87,7 @@ export default {
     if (origin) {
       headers["Access-Control-Allow-Origin"] = origin;
       headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type";
-      headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+      headers["Access-Control-Allow-Methods"] = "GET, POST, DELETE, OPTIONS";
     }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     const { status = 200, body } = await handle(request, env);
