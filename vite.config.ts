@@ -13,33 +13,52 @@ import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 import { VitePWA } from "vite-plugin-pwa";
 
-// Migration testing: outside production builds, ChatRoom.tsx talks to the Cloudflare staging
-// backend. Production keeps using Supabase. Remove this when ChatRoom is moved over for real.
-function cloudflareChat(): Plugin {
-  const adapter = fileURLToPath(new URL("./src/lib/cf-chat-adapter.ts", import.meta.url));
-  const isChat = (id?: string) => !!id?.split("?")[0].endsWith("/src/components/ChatRoom.tsx");
-  // The screen's own limits, changed to match the new backend.
-  const changes = [
-    ["const MAX_GIF_PER_WINDOW = 3;", "const MAX_GIF_PER_WINDOW = 5;"],
-    ["const GIF_WINDOW_MS = 10 * 60_000;", "const GIF_WINDOW_MS = 15 * 60_000;"],
-    ["const NEW_SESSION_MSG_INTERVAL_MS = 15_000;", "const NEW_SESSION_MSG_INTERVAL_MS = 7_000;"],
-    ["only 3 GIFs every 10 minutes.", "only 5 GIFs every 15 minutes."],
-    // The server checks for slurs and bans, so the screen does not need to.
-    ["const slur = detectSlur(text);", "const slur = null as string | null;"],
-  ];
+// Migration testing: outside production builds, sign-in and chat use the Cloudflare staging
+// backend. Production keeps using Supabase. Remove this when the files are moved over for real.
+function cloudflarePreview(): Plugin {
+  const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+  const chatAdapter = file("./src/lib/cf-chat-adapter.ts");
+  const session = file("./src/lib/session-cf.tsx");
+  // Small changes to existing screens: [text in the file, replacement].
+  const edits: Record<string, [string, string][]> = {
+    "/src/components/ChatRoom.tsx": [
+      ["const MAX_GIF_PER_WINDOW = 3;", "const MAX_GIF_PER_WINDOW = 5;"],
+      ["const GIF_WINDOW_MS = 10 * 60_000;", "const GIF_WINDOW_MS = 15 * 60_000;"],
+      ["const NEW_SESSION_MSG_INTERVAL_MS = 15_000;", "const NEW_SESSION_MSG_INTERVAL_MS = 7_000;"],
+      ["only 3 GIFs every 10 minutes.", "only 5 GIFs every 15 minutes."],
+      // The server checks for slurs and bans, so the screen does not need to.
+      ["const slur = detectSlur(text);", "const slur = null as string | null;"],
+      // Only under-13s are banned.
+      ["savedAge < 15", "savedAge < 13"],
+      ["Age is under 15", "Age is under 13"],
+    ],
+    "/src/components/SettingsPanel.tsx": [
+      // Only the developer and moderators see the Account option.
+      [
+        '{ id: "account", label: "Account", icon: KeyRound },',
+        '...((isCreator || isMod) ? [{ id: "account" as SectionId, label: "Account", icon: KeyRound }] : []),',
+      ],
+      ['{section === "account" && (', '{section === "account" && (isCreator || isMod) && <StaffAccount/>}\n          {false && ('],
+    ],
+  };
   return {
-    name: "cloudflare-chat",
+    name: "cloudflare-preview",
     enforce: "pre",
     resolveId(source, importer) {
-      if (isChat(importer) && (source === "@/integrations/supabase/client" || source === "@/lib/session")) return adapter;
+      const from = importer?.split("?")[0] ?? "";
+      if (source === "@/lib/session" || source === "../lib/session" || (source === "./session" && from.includes("/src/lib/")))
+        return session;
+      if (source === "@/integrations/supabase/client" && from.endsWith("/src/components/ChatRoom.tsx")) return chatAdapter;
     },
     transform(code, id) {
-      if (!isChat(id)) return;
+      const name = Object.keys(edits).find((path) => id.split("?")[0].endsWith(path));
+      if (!name) return;
       let next = code;
-      for (const [from, to] of changes) {
-        if (!next.includes(from)) this.error(`cloudflare-chat: ChatRoom.tsx no longer contains: ${from}`);
+      for (const [from, to] of edits[name]) {
+        if (!next.includes(from)) this.error(`cloudflare-preview: ${name} no longer contains: ${from}`);
         next = next.replace(from, to);
       }
+      if (name.endsWith("SettingsPanel.tsx")) next = `import { StaffAccount } from "@/components/StaffAccess";\n${next}`;
       return { code: next, map: null };
     },
   };
@@ -52,7 +71,7 @@ export default defineConfig({
     dedupe: ["react", "react-dom"],
   },
   plugins: [
-    ...(process.env.VERCEL_ENV !== "production" ? [cloudflareChat()] : []),
+    ...(process.env.VERCEL_ENV !== "production" ? [cloudflarePreview()] : []),
     tsConfigPaths(),
     tailwindcss(),
     tanstackStart({
