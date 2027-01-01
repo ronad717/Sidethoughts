@@ -4,13 +4,46 @@
 // Lovable's own hosted editor/sandbox work, so it's been swapped for the plain building blocks
 // TanStack's own docs use (https://tanstack.com/start/latest/docs/framework/react/guide/hosting),
 // all of which were already plain, public dependencies in this project.
-import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
+import { defineConfig, type Plugin } from "vite";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { nitro } from "nitro/vite";
 import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 import { VitePWA } from "vite-plugin-pwa";
+
+// Migration testing: outside production builds, ChatRoom.tsx talks to the Cloudflare staging
+// backend. Production keeps using Supabase. Remove this when ChatRoom is moved over for real.
+function cloudflareChat(): Plugin {
+  const adapter = fileURLToPath(new URL("./src/lib/cf-chat-adapter.ts", import.meta.url));
+  const isChat = (id?: string) => !!id?.split("?")[0].endsWith("/src/components/ChatRoom.tsx");
+  // The screen's own limits, changed to match the new backend.
+  const changes = [
+    ["const MAX_GIF_PER_WINDOW = 3;", "const MAX_GIF_PER_WINDOW = 5;"],
+    ["const GIF_WINDOW_MS = 10 * 60_000;", "const GIF_WINDOW_MS = 15 * 60_000;"],
+    ["const NEW_SESSION_MSG_INTERVAL_MS = 15_000;", "const NEW_SESSION_MSG_INTERVAL_MS = 7_000;"],
+    ["only 3 GIFs every 10 minutes.", "only 5 GIFs every 15 minutes."],
+    // The server checks for slurs and bans, so the screen does not need to.
+    ["const slur = detectSlur(text);", "const slur = null as string | null;"],
+  ];
+  return {
+    name: "cloudflare-chat",
+    enforce: "pre",
+    resolveId(source, importer) {
+      if (isChat(importer) && (source === "@/integrations/supabase/client" || source === "@/lib/session")) return adapter;
+    },
+    transform(code, id) {
+      if (!isChat(id)) return;
+      let next = code;
+      for (const [from, to] of changes) {
+        if (!next.includes(from)) this.error(`cloudflare-chat: ChatRoom.tsx no longer contains: ${from}`);
+        next = next.replace(from, to);
+      }
+      return { code: next, map: null };
+    },
+  };
+}
 
 export default defineConfig({
   resolve: {
@@ -19,6 +52,7 @@ export default defineConfig({
     dedupe: ["react", "react-dom"],
   },
   plugins: [
+    ...(process.env.VERCEL_ENV !== "production" ? [cloudflareChat()] : []),
     tsConfigPaths(),
     tailwindcss(),
     tanstackStart({
