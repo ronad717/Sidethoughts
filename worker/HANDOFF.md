@@ -4,15 +4,15 @@ Work only on `migration/cloudflare-backend-rework`. Never merge to `main`, deplo
 
 ## Done
 - Worker, D1 (`sidethoughts-staging`) and Durable Object chat, deployed by Workers Builds from `worker/`.
-- Identity, staff sign-in, chat, room list, profiles, friends, DMs, blocks and moderation.
+- Backend for identity, staff sign-in, chat, rooms, profiles, friends, DMs, blocks, moderation, posts, Kindness Wall, polls and daily prompts.
 - Site setup copied to staging: holidays, custom room, filtered words, settings.
 - Test page at `/cloudflare-test`; the owner reports that sign-in and chat work.
 
 ## Next
 1. Make `src/components/ChatRoom.tsx` use `useCloudflareRoom` from `src/lib/cloudflare-chat.ts`, keeping its appearance. The hook is untested.
 2. Move identity in `src/lib/session.tsx` to the same tokens.
-3. Connect the screens for DMs, friends, blocks and moderation.
-4. Move posts, polls, prompts, kindness wall, games, streaks, notifications, feedback, mod team chat, settings and analytics.
+3. Connect the other screens to the endpoints below.
+4. Build games, achievements, streaks, notification reading, feedback, mod team chat, announcements, settings and analytics on Cloudflare.
 5. Journals and time capsules: store in IndexedDB with export and import.
 6. Compare `performance/reduce-background-database-traffic` before changing the frontend.
 7. Before merging: remove the test page, create a production backend and review security.
@@ -31,5 +31,6 @@ All calls except `visitor`, `staff/login` and `staff/redeem` need `Authorization
 - People: `GET /v1/members/:id`, `POST /v1/account`, `POST /v1/profile`
 - Social: `/v1/friends`, `/v1/friends/requests`, `/v1/dms/:id`, `/v1/blocks`
 - Moderation: `/v1/mod/{reports,bans,strikes,appeals}`, `/v1/appeals`
+- Community: `/v1/posts`, `/v1/kindness`, `/v1/polls`, `/v1/prompts`
 
 Login streaks are not recorded on Cloudflare yet, so only the creator can change text colour.
