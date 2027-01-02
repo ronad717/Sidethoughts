@@ -22,7 +22,7 @@ function cloudflareBackend(): Plugin {
   const journalAdapter = file("./src/lib/supabase-cf-journal.ts");
   const session = file("./src/lib/session-cf.tsx");
   const production = process.env.VERCEL_ENV === "production";
-  const apiFiles = ["/src/lib/session-cf.tsx", "/src/lib/cf-chat-adapter.ts", "/src/routes/cloudflare-test.tsx"];
+  const apiFiles = ["/src/lib/session-cf.tsx", "/src/lib/cf-chat-adapter.ts"];
   const moved = [
     "/src/routes/index.tsx",
     "/src/lib/site-config.ts",
