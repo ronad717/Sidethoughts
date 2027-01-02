@@ -19,6 +19,7 @@ function cloudflareBackend(): Plugin {
   const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
   const chatAdapter = file("./src/lib/cf-chat-adapter.ts");
   const dataAdapter = file("./src/lib/supabase-cf-more.ts");
+  const journalAdapter = file("./src/lib/supabase-cf-journal.ts");
   const session = file("./src/lib/session-cf.tsx");
   const production = process.env.VERCEL_ENV === "production";
   const apiFiles = ["/src/lib/session-cf.tsx", "/src/lib/cf-chat-adapter.ts", "/src/routes/cloudflare-test.tsx"];
@@ -42,6 +43,10 @@ function cloudflareBackend(): Plugin {
       ["savedAge < 15", "savedAge < 13"],
       ["Age is under 15", "Age is under 13"],
     ],
+    "/src/components/DiaryPanel.tsx": [
+      ['<Tabs defaultValue="diary">', '<JournalBackup/>\n        <Tabs defaultValue="diary">'],
+      ["It saves to this device too, so it still works offline.", "It is saved only on this device, so keep a backup."],
+    ],
     "/src/components/SettingsPanel.tsx": [
       // Only the developer and moderators see the Account option.
       [
@@ -54,6 +59,10 @@ function cloudflareBackend(): Plugin {
       ["setDms(account.dms_consent);", 'setDms(localStorage.getItem("st_cf_dms") === "1");'],
     ],
   };
+  const imports: Record<string, string> = {
+    "/src/components/SettingsPanel.tsx": 'import { StaffAccount } from "@/components/StaffAccess";',
+    "/src/components/DiaryPanel.tsx": 'import { JournalBackup } from "@/components/JournalBackup";',
+  };
   return {
     name: "cloudflare-backend",
     enforce: "pre",
@@ -63,6 +72,7 @@ function cloudflareBackend(): Plugin {
         return session;
       if (source !== "@/integrations/supabase/client") return;
       if (from.endsWith("/src/components/ChatRoom.tsx")) return chatAdapter;
+      if (from.endsWith("/src/components/DiaryPanel.tsx")) return journalAdapter;
       if (moved.some((path) => from.endsWith(path))) return dataAdapter;
     },
     transform(code, id) {
@@ -78,7 +88,7 @@ function cloudflareBackend(): Plugin {
         if (!next.includes(from)) this.error(`cloudflare-backend: ${name} no longer contains: ${from}`);
         next = next.replace(from, to);
       }
-      if (name.endsWith("SettingsPanel.tsx")) next = `import { StaffAccount } from "@/components/StaffAccess";\n${next}`;
+      if (imports[name]) next = `${imports[name]}\n${next}`;
       return { code: next, map: null };
     },
   };
