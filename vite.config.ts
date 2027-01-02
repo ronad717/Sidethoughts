@@ -13,13 +13,15 @@ import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 import { VitePWA } from "vite-plugin-pwa";
 
-// Migration testing: outside production builds, the screens below use the Cloudflare staging
-// backend. Production keeps using Supabase. Remove this when the files are moved over for real.
-function cloudflarePreview(): Plugin {
+// The screens below use the Cloudflare backend. Production builds use the production Worker
+// and database; everything else uses staging.
+function cloudflareBackend(): Plugin {
   const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
   const chatAdapter = file("./src/lib/cf-chat-adapter.ts");
   const dataAdapter = file("./src/lib/supabase-cf-more.ts");
   const session = file("./src/lib/session-cf.tsx");
+  const production = process.env.VERCEL_ENV === "production";
+  const apiFiles = ["/src/lib/session-cf.tsx", "/src/lib/cf-chat-adapter.ts", "/src/routes/cloudflare-test.tsx"];
   const moved = [
     "/src/routes/index.tsx",
     "/src/lib/site-config.ts",
@@ -53,7 +55,7 @@ function cloudflarePreview(): Plugin {
     ],
   };
   return {
-    name: "cloudflare-preview",
+    name: "cloudflare-backend",
     enforce: "pre",
     resolveId(source, importer) {
       const from = importer?.split("?")[0] ?? "";
@@ -64,11 +66,16 @@ function cloudflarePreview(): Plugin {
       if (moved.some((path) => from.endsWith(path))) return dataAdapter;
     },
     transform(code, id) {
-      const name = Object.keys(edits).find((path) => id.split("?")[0].endsWith(path));
+      const clean = id.split("?")[0];
+      if (apiFiles.some((path) => clean.endsWith(path))) {
+        if (!production) return;
+        return { code: code.replace("https://sidethoughts-api-staging.ronad717.workers.dev", "https://sidethoughts-api.ronad717.workers.dev"), map: null };
+      }
+      const name = Object.keys(edits).find((path) => clean.endsWith(path));
       if (!name) return;
       let next = code;
       for (const [from, to] of edits[name]) {
-        if (!next.includes(from)) this.error(`cloudflare-preview: ${name} no longer contains: ${from}`);
+        if (!next.includes(from)) this.error(`cloudflare-backend: ${name} no longer contains: ${from}`);
         next = next.replace(from, to);
       }
       if (name.endsWith("SettingsPanel.tsx")) next = `import { StaffAccount } from "@/components/StaffAccess";\n${next}`;
@@ -84,7 +91,7 @@ export default defineConfig({
     dedupe: ["react", "react-dom"],
   },
   plugins: [
-    ...(process.env.VERCEL_ENV !== "production" ? [cloudflarePreview()] : []),
+    cloudflareBackend(),
     tsConfigPaths(),
     tailwindcss(),
     tanstackStart({
