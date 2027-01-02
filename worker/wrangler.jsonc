@@ -16,7 +16,7 @@
         { "binding": "DB", "database_name": "sidethoughts-production", "database_id": "14db28db-7229-4170-b4f9-a92c0362cf33", "migrations_dir": "migrations" }
       ],
       "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "ChatRoom" }] },
-      "vars": { "ALLOWED_ORIGINS": "" }
+      "vars": { "ALLOWED_ORIGINS": "https://sidethoughts.devs.surf,https://www.sidethoughts.devs.surf" }
     }
   }
 }
