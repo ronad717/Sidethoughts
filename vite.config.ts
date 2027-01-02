@@ -18,11 +18,13 @@ import { VitePWA } from "vite-plugin-pwa";
 function cloudflarePreview(): Plugin {
   const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
   const chatAdapter = file("./src/lib/cf-chat-adapter.ts");
-  const dataAdapter = file("./src/lib/supabase-cf-all.ts");
+  const dataAdapter = file("./src/lib/supabase-cf-more.ts");
   const session = file("./src/lib/session-cf.tsx");
   const moved = [
     "/src/routes/index.tsx",
-    ...["SettingsPanel", "DMsPanel", "PostsRoom", "FeaturePollsRoom", "KindnessWall", "NotificationsPanel"]
+    "/src/lib/site-config.ts",
+    "/src/lib/customRooms.ts",
+    ...["SettingsPanel", "DMsPanel", "PostsRoom", "FeaturePollsRoom", "KindnessWall", "NotificationsPanel", "BanScreen", "AnnouncementsPanel"]
       .map((name) => `/src/components/${name}.tsx`),
   ];
   // Small changes to existing screens: [text in the file, replacement].
