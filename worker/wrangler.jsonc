@@ -1,0 +1,22 @@
+{
+  "name": "sidethoughts-api-staging",
+  "main": "src/router.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sidethoughts-staging", "database_id": "00274931-9db1-43b8-b2d1-0c0903347f32", "migrations_dir": "migrations" }
+  ],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "ChatRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ChatRoom"] }],
+  "vars": { "ALLOWED_ORIGINS": "https://sidethoughts-git-migration-clou-8d0227-ronad3685-6648s-projects.vercel.app" },
+  "env": {
+    "production": {
+      "name": "sidethoughts-api",
+      "workers_dev": true,
+      "d1_databases": [
+        { "binding": "DB", "database_name": "sidethoughts-production", "database_id": "14db28db-7229-4170-b4f9-a92c0362cf33", "migrations_dir": "migrations" }
+      ],
+      "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "ChatRoom" }] },
+      "vars": { "ALLOWED_ORIGINS": "https://sidethoughts.devs.surf,https://www.sidethoughts.devs.surf" }
+    }
+  }
+}
