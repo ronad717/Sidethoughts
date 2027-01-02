@@ -18,9 +18,13 @@ import { VitePWA } from "vite-plugin-pwa";
 function cloudflarePreview(): Plugin {
   const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
   const chatAdapter = file("./src/lib/cf-chat-adapter.ts");
-  const dataAdapter = file("./src/lib/supabase-cf.ts");
+  const dataAdapter = file("./src/lib/supabase-cf-all.ts");
   const session = file("./src/lib/session-cf.tsx");
-  const moved = ["DMsPanel", "PostsRoom", "FeaturePollsRoom", "KindnessWall", "NotificationsPanel"];
+  const moved = [
+    "/src/routes/index.tsx",
+    ...["SettingsPanel", "DMsPanel", "PostsRoom", "FeaturePollsRoom", "KindnessWall", "NotificationsPanel"]
+      .map((name) => `/src/components/${name}.tsx`),
+  ];
   // Small changes to existing screens: [text in the file, replacement].
   const edits: Record<string, [string, string][]> = {
     "/src/components/ChatRoom.tsx": [
@@ -41,6 +45,9 @@ function cloudflarePreview(): Plugin {
         '...((isCreator || isMod) ? [{ id: "account" as SectionId, label: "Account", icon: KeyRound }] : []),',
       ],
       ['{section === "account" && (', '{section === "account" && (isCreator || isMod) && <StaffAccount/>}\n          {false && ('],
+      // The DM setting is remembered on this device.
+      ["const [dms, setDms] = useState(account?.dms_consent ?? false);", 'const [dms, setDms] = useState(localStorage.getItem("st_cf_dms") === "1");'],
+      ["setDms(account.dms_consent);", 'setDms(localStorage.getItem("st_cf_dms") === "1");'],
     ],
   };
   return {
@@ -52,7 +59,7 @@ function cloudflarePreview(): Plugin {
         return session;
       if (source !== "@/integrations/supabase/client") return;
       if (from.endsWith("/src/components/ChatRoom.tsx")) return chatAdapter;
-      if (moved.some((name) => from.endsWith(`/src/components/${name}.tsx`))) return dataAdapter;
+      if (moved.some((path) => from.endsWith(path))) return dataAdapter;
     },
     transform(code, id) {
       const name = Object.keys(edits).find((path) => id.split("?")[0].endsWith(path));
