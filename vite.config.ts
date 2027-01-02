@@ -13,12 +13,14 @@ import tailwindcss from "@tailwindcss/vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 import { VitePWA } from "vite-plugin-pwa";
 
-// Migration testing: outside production builds, sign-in and chat use the Cloudflare staging
+// Migration testing: outside production builds, the screens below use the Cloudflare staging
 // backend. Production keeps using Supabase. Remove this when the files are moved over for real.
 function cloudflarePreview(): Plugin {
   const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
   const chatAdapter = file("./src/lib/cf-chat-adapter.ts");
+  const dataAdapter = file("./src/lib/supabase-cf.ts");
   const session = file("./src/lib/session-cf.tsx");
+  const moved = ["DMsPanel", "PostsRoom", "FeaturePollsRoom", "KindnessWall", "NotificationsPanel"];
   // Small changes to existing screens: [text in the file, replacement].
   const edits: Record<string, [string, string][]> = {
     "/src/components/ChatRoom.tsx": [
@@ -48,7 +50,9 @@ function cloudflarePreview(): Plugin {
       const from = importer?.split("?")[0] ?? "";
       if (source === "@/lib/session" || source === "../lib/session" || (source === "./session" && from.includes("/src/lib/")))
         return session;
-      if (source === "@/integrations/supabase/client" && from.endsWith("/src/components/ChatRoom.tsx")) return chatAdapter;
+      if (source !== "@/integrations/supabase/client") return;
+      if (from.endsWith("/src/components/ChatRoom.tsx")) return chatAdapter;
+      if (moved.some((name) => from.endsWith(`/src/components/${name}.tsx`))) return dataAdapter;
     },
     transform(code, id) {
       const name = Object.keys(edits).find((path) => id.split("?")[0].endsWith(path));
